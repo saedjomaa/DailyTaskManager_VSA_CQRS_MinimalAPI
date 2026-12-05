@@ -1,0 +1,143 @@
+# Daily Task Manager — Architecture
+
+## Big picture
+
+```
+                 Browser
+                    │
+        ┌───────────┴────────────┐
+        │  DailyTaskManager.Web  │   one ASP.NET Core project
+        │                        │
+        │  /api/*  → Minimal API │   Features (slices) → injected Handlers → EF Core → SQLite
+        │  /*      → Vue app     │   dev: SpaProxy → Vite (5173)   publish: wwwroot/index.html
+        └────────────────────────┘
+```
+
+- **Development:** `dotnet run` starts the API on `http://localhost:5200` and SpaProxy launches the Vite dev server
+  on `http://localhost:5173`. Vite proxies every `/api` request back to the API.
+- **Production:** `dotnet publish` runs `npm run build`; the output goes to `wwwroot`. The API serves static files
+  and falls back to `index.html` for any non-`/api` route, so the Vue router handles it.
+
+## Folder layout
+
+```
+VUE_VSA_CQRS_MinimalAPI/
+├── DailyTaskManager.slnx
+├── PLAN.md · REQUIREMENTS.md · ARCHITECTURE.md · AGENTS.md
+├── DailyTaskManager.Web/
+│   ├── Program.cs
+│   ├── Common/
+│   │   ├── Cqrs/            ICommand, IQuery, handlers, decorators, Decorate(), AddCqrs()
+│   │   ├── Endpoints/       IEndpoint, MapEndpoints()
+│   │   ├── Results/         Result<T>, Error, ToHttpResult()
+│   │   └── Auth/            JwtOptions, TokenService, ICurrentUser
+│   ├── Domain/              User, Project, TaskItem, Tag, Comment, Attachment
+│   ├── Infrastructure/
+│   │   ├── Data/            AppDbContext, configurations, migrations, seed
+│   │   └── Notifications/   NotificationHub (SSE)
+│   ├── Features/
+│   │   ├── Auth/            Register, Login, GetCurrentUser
+│   │   ├── Projects/        CreateProject, UpdateProject, DeleteProject, ArchiveProject, GetProjects, GetProjectById
+│   │   ├── Tasks/           CreateTask, UpdateTask, DeleteTask, ChangeTaskStatus, GetTasksByProject
+│   │   ├── Tags/            CreateTag, DeleteTag, GetTags
+│   │   ├── Comments/        AddComment, DeleteComment, GetComments
+│   │   ├── Attachments/     UploadAttachment, DownloadAttachment, GetAttachments
+│   │   ├── Dashboard/       GetDashboardStats
+│   │   └── Notifications/   StreamNotifications
+│   ├── ClientApp/           Vue 3.5 + TypeScript + Vite
+│   └── wwwroot/             built Vue files (publish output)
+└── DailyTaskManager.Web.Tests/   xUnit + WebApplicationFactory
+```
+
+## Vertical Slice Architecture
+
+Code is organized **by feature**, not by technical layer. Each use case is **one file** in `Features/<Area>/`.
+
+A slice file contains:
+
+```csharp
+// Features/Projects/CreateProject.cs
+public static class CreateProject
+{
+    public sealed record Command(string Name, string? Description) : ICommand<Response>;
+    public sealed record Response(Guid Id, string Name);
+
+    public sealed class Validator : AbstractValidator<Command> { ... }
+    public sealed class Handler : ICommandHandler<Command, Response> { ... }   // the business logic
+    public sealed class Endpoint : IEndpoint { ... }                            // maps POST /api/projects
+}
+```
+
+### Rules
+1. One use case = one file.
+2. Slices never call each other. Shared generic code goes to `Common/`, entities to `Domain/`.
+3. `Common/` contains no business words (no "Project", no "Task").
+4. Dependency direction: `Features → Common, Domain, Infrastructure`. Never the reverse.
+5. Endpoints are thin: they bind the request, call their injected handler, and turn the `Result` into an HTTP response.
+
+## CQRS
+
+| | Command | Query |
+|---|---|---|
+| Purpose | Changes data | Reads data |
+| Interface | `ICommand<TResult>` | `IQuery<TResult>` |
+| Handler | `ICommandHandler<TCommand, TResult>` | `IQueryHandler<TQuery, TResult>` |
+| EF Core | tracked entities, `SaveChangesAsync` | `AsNoTracking()`, project straight to DTOs |
+
+### Request flow
+
+```
+HTTP request
+   → Endpoint (Minimal API)
+   → injected ICommandHandler / IQueryHandler   (DI hands over the handler already wrapped:)
+   → LoggingDecorator
+   → ValidationDecorator   (FluentValidation; failure → Result.Failure)
+   → Handler               (business logic, EF Core)
+   ← Result<T>
+   ← ToHttpResult()        (success → 200/201/204, failure → ProblemDetails 400/401/404/409)
+```
+
+- **No dispatcher and no MediatR.** Each endpoint asks DI for its handler directly, e.g.
+  `ICommandHandler<CreateProject.Command, Guid> handler`. Handlers are found by **assembly scanning** in `AddCqrs()`.
+- Decorators wrap handlers to add cross-cutting behavior without touching the handlers. They are applied with our
+  own small `Decorate()` helper (no Scrutor), so DI returns `Logging → Validation → Handler`.
+
+## Errors: Result pattern
+- Expected failures (not found, validation, conflict, unauthorized) are **returned** as `Result.Failure(Error)`,
+  not thrown.
+- Unexpected failures (bugs, the database is down) are exceptions, caught by the global exception handler and
+  returned as a 500 ProblemDetails.
+
+## Data
+- EF Core with SQLite, file `dailytasks.db`.
+- Migrations live in `Infrastructure/Data/Migrations`; applied at startup in Development, then seeded with demo data.
+- Every user-owned entity is filtered by the current user's id.
+
+## Authentication
+- JWT bearer tokens. `/api/auth/register` and `/api/auth/login` are public; every other `/api` group calls
+  `.RequireAuthorization()`.
+- `ICurrentUser` reads the user id from the token's claims.
+- The SSE stream receives the token through the query string, because the browser's `EventSource` cannot send headers.
+
+## Frontend (ClientApp)
+
+```
+ClientApp/src/
+├── api/           typed API client
+├── composables/   useApi, usePagination, useDebounce, useEventSource, useLocale
+├── stores/        Pinia: auth, projects, ui
+├── router/        routes, lazy loading, guards
+├── components/    base components (BaseCard, BaseInput, BaseModal, DataTable, ...)
+├── features/      pages and components grouped by feature (projects, tasks, dashboard, auth)
+├── plugins/       toast plugin
+├── directives/    v-focus, v-click-outside
+└── i18n/          ar.json, en.json
+```
+
+The frontend mirrors the backend: it is organized **by feature** too.
+
+## API conventions
+- All routes start with `/api`, grouped per feature (`/api/projects`, `/api/tasks`, ...).
+- JSON in camelCase.
+- Status codes: `200 OK`, `201 Created` (+ `Location`), `204 No Content`, `400`, `401`, `404`, `409`.
+- Lists return `{ items, page, pageSize, totalCount }`.

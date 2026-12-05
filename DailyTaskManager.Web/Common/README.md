@@ -1,0 +1,11 @@
+# Common
+
+Small, generic building blocks that **every slice uses** but that contain **no business logic**.
+
+Planned:
+- `Cqrs/`       — `ICommand`, `IQuery`, handlers, `AddCqrs()` scanning, decorators + `Decorate()` helper
+- `Endpoints/`  — `IEndpoint` and automatic endpoint registration
+- `Results/`    — `Result<T>` and `Error`, mapped to HTTP responses
+- `Auth/`       — JWT settings, token service, current user
+
+Rule: if code mentions "Project" or "Task", it does not belong here.

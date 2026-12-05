@@ -1,0 +1,78 @@
+# Daily Task Manager — Requirements
+
+## Purpose
+A learning **template project**: a .NET 11 Minimal API built with Vertical Slice Architecture and CQRS, with a
+Vue 3.5 frontend **inside the same project**. The frontend should exercise almost every Vue feature.
+
+## Decisions
+| Topic | Decision |
+|---|---|
+| Name | Daily Task Manager (`DailyTaskManager`) |
+| Backend | .NET 11, ASP.NET Core Minimal API |
+| Architecture | Vertical Slice Architecture (one file per use case) |
+| CQRS | Own `ICommand`/`IQuery` + handlers, **injected directly into endpoints** — no dispatcher, **no MediatR** |
+| Decorators | Validation + logging decorators, applied with our **own small `Decorate()` helper** — **no Scrutor** |
+| Database | SQLite + EF Core |
+| Authentication | JWT (register, login, protected endpoints) |
+| Frontend | Vue 3.5 + TypeScript + Vite + Vue Router + Pinia |
+| Languages | Arabic + English, with RTL/LTR switching (vue-i18n) |
+| Structure | Vue lives **inside** the web project (`DailyTaskManager.Web/ClientApp`) — workplace rule |
+| Folder layout | Flat: no `src/`, `tests/`, `backend/` or `frontend/` folders |
+
+## Environment
+.NET SDK 11.0.100 · Node.js v24.18.0 · npm 11.16.0 · Vue 3.5.47
+
+## Functional requirements
+
+### Users and authentication
+- A visitor can register with name, email and password.
+- A user can log in and receives a JWT.
+- Every page except Login and Register requires a logged-in user.
+- A user only sees their own data.
+
+### Projects
+- Create, edit, delete and archive a project (name, description, color).
+- List projects with search, sorting and paging.
+- View one project with its tasks.
+
+### Tasks
+- Create, edit and delete a task inside a project (title, description, priority, due date, tags).
+- Task status: **Todo → In Progress → Done**.
+- Change status by drag & drop on a Kanban board.
+- Filter tasks by status, priority, tag and due date.
+- Switch between List view and Kanban view.
+
+### Tags
+- Create and delete tags; attach tags to tasks.
+
+### Comments
+- Add and delete comments on a task; list them.
+
+### Attachments
+- Upload files to a task, list them and download them.
+
+### Dashboard
+- Show statistics: tasks per status, overdue tasks, tasks due today, projects count.
+
+### Live notifications
+- When a task is created, changes status or gets a comment, the user sees a live notification (Server-Sent Events).
+
+### User interface
+- Arabic and English, with automatic RTL/LTR direction.
+- Light and dark theme.
+- Toast messages for success and errors.
+- Friendly error page and 404 page.
+
+## Non-functional requirements
+- `dotnet run` starts everything (API + Vue dev server via SpaProxy).
+- `dotnet publish` produces **one** deployable app; the API serves the built Vue files from `wwwroot`.
+- Errors are returned as ProblemDetails (RFC 9457).
+- Validation errors are returned with field names so the UI can show them next to the inputs.
+- API documentation through OpenAPI + Scalar UI at `/scalar`.
+- Integration tests for the backend.
+- The code is written to be **read and learned from**: small files, clear names, short comments where useful.
+
+## Out of scope
+- Teams, sharing projects between users, roles and permissions.
+- Email sending, password reset.
+- Cloud deployment.

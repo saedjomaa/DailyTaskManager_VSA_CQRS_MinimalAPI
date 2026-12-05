@@ -1,0 +1,89 @@
+# Daily Task Manager — Build Plan (50 phases)
+
+We build **one phase at a time**. Each phase: explain the concept → write a little code → run and verify → summarize.
+Tick a box when the phase is done.
+
+See also: [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [AGENTS.md](AGENTS.md)
+
+---
+
+## Part A — Backend foundations
+- [x] **1.** Solution (`DailyTaskManager.slnx`) + empty Minimal API project, run Hello World. *Concept: Minimal API.*
+- [x] **2.** Vertical Slice Architecture explained; folders `Common`, `Features`, `Domain`, `Infrastructure`. *Concept: VSA.*
+- [x] **3.** `Result<T>` + `Error` + `ToHttpResult()` → ProblemDetails. *Concept: Result pattern vs exceptions.* (temporary demo endpoints `/api/demo/results/*` in `Program.cs`, removed in phase 6)
+- [x] **4.** CQRS interfaces: `ICommand`, `IQuery`, `ICommandHandler`, `IQueryHandler`. *Concept: separating reads and writes.*
+- [x] **5.** `AddCqrs()` assembly scanning; endpoints get their handler **injected directly** (a custom `IDispatcher` was built, then removed by decision — same style as the Carter template). *Concept: dependency injection.* (temporary demo `/api/demo/handlers/*` + demo handlers in `Program.cs`, removed in phase 6)
+- [ ] **6.** `IEndpoint` + `MapEndpoints()` auto-registration; first tiny slice `GetServerTime`; remove the phase-3 and phase-5 demo code. *Concept: a slice end to end.*
+- [ ] **7.** FluentValidation + `ValidationDecorator`, wired with our **own small `Decorate()` helper** (no Scrutor). *Concept: decorators / pipeline.*
+- [ ] **8.** `LoggingDecorator` + global exception handler.
+- [ ] **9.** OpenAPI + Scalar UI; try the endpoint in the browser.
+
+## Part B — Data
+- [ ] **10.** Domain entities: `User`, `Project`, `TaskItem`, `Tag`, `Comment`, `Attachment`. *Concept: entities + relations.*
+- [ ] **11.** `AppDbContext` + SQLite + entity configurations.
+- [ ] **12.** First EF Core migration (`dotnet-ef` local tool) + `Database.Migrate()`; inspect the `.db` file.
+- [ ] **13.** Seed demo data.
+
+## Part C — Authentication
+- [ ] **14.** `Register` slice + `PasswordHasher`.
+- [ ] **15.** JWT options + `TokenService` + `Login` slice.
+- [ ] **16.** Protect endpoints, `ICurrentUser`, `GetCurrentUser` slice; test with Scalar.
+
+## Part D — Feature slices
+- [ ] **17.** `CreateProject`
+- [ ] **18.** `GetProjects` (search, sort, paging)
+- [ ] **19.** `GetProjectById`, `UpdateProject`
+- [ ] **20.** `DeleteProject`, `ArchiveProject`
+- [ ] **21.** `CreateTask`, `UpdateTask`
+- [ ] **22.** `GetTasksByProject` (filter by status, priority, tag, due date)
+- [ ] **23.** `ChangeTaskStatus`, `DeleteTask`
+- [ ] **24.** Tags: `CreateTag`, `DeleteTag`, `GetTags`
+- [ ] **25.** Comments: `AddComment`, `DeleteComment`, `GetComments`
+- [ ] **26.** Attachments: `UploadAttachment`, `DownloadAttachment`, `GetAttachments`
+- [ ] **27.** `GetDashboardStats`
+- [ ] **28.** `NotificationHub` + `StreamNotifications` (Server-Sent Events)
+
+## Part E — Backend tests
+- [ ] **29.** `DailyTaskManager.Web.Tests` with xUnit + `WebApplicationFactory`; tests for auth and projects.
+
+## Part F — Frontend foundations
+- [ ] **30.** Create the Vue app in `DailyTaskManager.Web/ClientApp`; tour the generated files. *Concept: SFC, Vite.*
+- [ ] **31.** Wire Vue into the API: SpaProxy, `.csproj` settings, Vite `/api` proxy, publish → `wwwroot`, `MapFallbackToFile`; light/dark theme with CSS variables.
+- [ ] **32.** `useApi` composable + typed API client.
+- [ ] **33.** Pinia `auth` store.
+- [ ] **34.** Vue Router: routes, lazy loading, auth guards.
+- [ ] **35.** Login + Register pages (`defineModel`, `v-focus`).
+- [ ] **36.** vue-i18n Arabic/English + RTL switching.
+
+## Part G — Frontend features
+- [ ] **37.** Base components with props, emits and slots (`BaseCard`, `BaseInput`).
+- [ ] **38.** `BaseModal` with `Teleport`.
+- [ ] **39.** Toast plugin (`app.use`) + `TransitionGroup`.
+- [ ] **40.** Projects list: `DataTable` with scoped slots, `usePagination`, `useDebounce`, filters synced to the URL.
+- [ ] **41.** Project details with nested routes.
+- [ ] **42.** List ↔ Kanban view with a dynamic component.
+- [ ] **43.** Kanban drag & drop.
+- [ ] **44.** Task details tabs with `KeepAlive`.
+- [ ] **45.** Comments + attachments (FormData upload).
+- [ ] **46.** Dashboard with `Suspense` + async components.
+- [ ] **47.** Live notifications with `useEventSource` + lifecycle hooks.
+- [ ] **48.** `ErrorBoundary` (`onErrorCaptured`), `provide/inject` theme, `useTemplateRef`/`defineExpose`, 404 page.
+
+## Part H — Finish
+- [ ] **49.** Lint, type-check and build cleanup.
+- [ ] **50.** README (Arabic + English) with run instructions and a feature map.
+
+---
+
+## Optional extra concepts (decided one at a time)
+These are **not** built by default. When we reach the phase in parentheses, the concept is explained first and
+you decide: apply it or skip it.
+
+| Group | Concept (phase) |
+|---|---|
+| Vue 3.5 | reactive props destructure (37), `useId()` (37), `onWatcherCleanup()` (40), `<Teleport defer>` (38) |
+| Advanced components | generic `DataTable<T>` + `defineSlots` (40), `defineOptions` + `useAttrs` (37), `v-memo` (43), `v-once` (37) |
+| Reactivity | `toRefs` (33), `customRef` (40), `shallowRef` (42), `effectScope` (47), `nextTick` (38) |
+| CSS | scoped CSS (37), CSS Modules (39), `v-bind()` in CSS (41) |
+| Router | `onBeforeRouteLeave` (44) |
+| .NET | health checks (9), rate limiting on login (15), HybridCache (27) |
