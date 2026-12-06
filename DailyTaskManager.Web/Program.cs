@@ -1,14 +1,36 @@
 using DailyTaskManager.Web.Common.Cqrs;
 using DailyTaskManager.Web.Common.Endpoints;
 using DailyTaskManager.Web.Common.Errors;
+using Microsoft.AspNetCore.OpenApi;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Builds the OpenAPI document: a machine-readable description of every endpoint.
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Info.Title = "Daily Task Manager API";
+        return Task.CompletedTask;
+    });
+
+    // Every slice has its own "Response"/"Command" type. Name schemas after their slice
+    // ("GetServerTimeResponse"), otherwise they would all be called "Response" and clash.
+    options.CreateSchemaReferenceId = type => type.Type.DeclaringType is { } slice
+        ? $"{slice.Name}{type.Type.Name}"
+        : OpenApiOptions.CreateDefaultSchemaReferenceId(type);
+});
 
 // Gives every error response the standard ProblemDetails shape.
 builder.Services.AddProblemDetails();
 
 // Turns unexpected exceptions into a logged, safe 500 ProblemDetails.
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+// Health checks: /health answers "Healthy" or "Unhealthy" for monitoring tools (Docker, Kubernetes, Azure, ...).
+// A database check is added in phase 11.
+builder.Services.AddHealthChecks();
 
 // The system clock, injected wherever the current time is needed (testable, unlike DateTime.Now).
 builder.Services.AddSingleton(TimeProvider.System);
@@ -24,7 +46,19 @@ var app = builder.Build();
 // First in the pipeline, so it catches exceptions thrown by everything after it.
 app.UseExceptionHandler();
 
+// API documentation, only in Development:
+//   /openapi/v1.json → the OpenAPI document (JSON)
+//   /scalar          → Scalar, an interactive UI to read and try the API
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference(options => options.WithTitle("Daily Task Manager API"));
+}
+
 app.MapGet("/", () => "Hello World!");
+
+// Outside /api on purpose: it is for infrastructure, not for the Vue app.
+app.MapHealthChecks("/health");
 
 // Maps every slice's endpoint under /api.
 app.MapEndpoints();

@@ -151,3 +151,15 @@ The frontend mirrors the backend: it is organized **by feature** too.
 - JSON in camelCase.
 - Status codes: `200 OK`, `201 Created` (+ `Location`), `204 No Content`, `400`, `401`, `404`, `409`.
 - Lists return `{ items, page, pageSize, totalCount }`.
+
+## Health checks
+- `GET /health` returns `Healthy` (200) or `Unhealthy` (503) as plain text, for monitoring tools.
+- It is mapped outside `/api`, because it is for infrastructure, not for the Vue app.
+- A database check is added together with the database (phase 11).
+
+## API documentation
+- `AddOpenApi()` builds the OpenAPI document; in Development it is served at `/openapi/v1.json` and shown by
+  Scalar at `/scalar` (Visual Studio opens it on F5 through `launchUrl`).
+- Endpoints return `IResult`, so each slice describes its responses with `.WithSummary()`, `.Produces<T>()` and
+  `.ProducesValidationProblem()`.
+- Schema names include the slice name (`GetServerTimeResponse`), because every slice has its own `Response`.

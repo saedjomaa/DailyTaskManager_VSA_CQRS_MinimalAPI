@@ -31,7 +31,8 @@ and [PLAN.md](PLAN.md).
 - **Errors:** return `Result<T>` for expected failures; don't throw exceptions for them.
 - **Database:** SQLite + EF Core. Queries use `AsNoTracking()` and project to DTOs.
 - **Endpoints:** each slice has a nested `Endpoint : IEndpoint` class (own code, **no Carter**). Routes are written
-  without `/api` (`MapEndpoints()` adds it); endpoints only call their injected handler and turn the `Result` into an HTTP response.
+  without `/api` (`MapEndpoints()` adds it); every endpoint documents itself with `.WithSummary()`,
+  `.Produces<T>()` and `.ProducesValidationProblem()` / `.ProducesProblem()` for Scalar; endpoints only call their injected handler and turn the `Result` into an HTTP response.
 - **Frontend:** Vue 3.5 Composition API with `<script setup lang="ts">`, Pinia, Vue Router, vue-i18n.
   Use CSS logical properties so RTL works.
 

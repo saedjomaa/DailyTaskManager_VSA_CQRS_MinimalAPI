@@ -16,11 +16,11 @@ See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHI
 - [x] **6.** Own `IEndpoint` (no Carter) + `AddEndpoints()`/`MapEndpoints()` under `/api`; first slice `Features/Server/GetServerTime.cs`; demo code removed; README.md added. *Concept: a slice end to end.*
 - [x] **7.** FluentValidation + `ValidationDecorator`, wired with our **own small `Decorate()` helper** (no Scrutor); `GetServerTime` got an optional validated `timeZone`. *Concept: decorators / pipeline.*
 - [x] **8.** `LoggingDecorator` (outermost) + `GlobalExceptionHandler` (`Common/Errors`) → safe 500 ProblemDetails.
-- [ ] **9.** OpenAPI + Scalar UI; try the endpoint in the browser.
+- [x] **9.** OpenAPI (`/openapi/v1.json`) + Scalar UI (`/scalar`, Development only, opens on F5); schemas named per slice (`GetServerTimeResponse`). Optional health checks **applied**: `/health`.
 
 ## Part B — Data
 - [ ] **10.** Domain entities: `User`, `Project`, `TaskItem`, `Tag`, `Comment`, `Attachment`. *Concept: entities + relations.*
-- [ ] **11.** `AppDbContext` + SQLite + entity configurations.
+- [ ] **11.** `AppDbContext` + SQLite + entity configurations; add a database health check to `/health`.
 - [ ] **12.** First EF Core migration (`dotnet-ef` local tool) + `Database.Migrate()`; inspect the `.db` file.
 - [ ] **13.** Seed demo data.
 
@@ -86,4 +86,4 @@ you decide: apply it or skip it.
 | Reactivity | `toRefs` (33), `customRef` (40), `shallowRef` (42), `effectScope` (47), `nextTick` (38) |
 | CSS | scoped CSS (37), CSS Modules (39), `v-bind()` in CSS (41) |
 | Router | `onBeforeRouteLeave` (44) |
-| .NET | health checks (9), rate limiting on login (15), HybridCache (27) |
+| .NET | ~~health checks (9)~~ ✅ applied, rate limiting on login (15), HybridCache (27) |

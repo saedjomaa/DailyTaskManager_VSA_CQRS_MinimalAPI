@@ -127,7 +127,8 @@ From the solution folder:
 dotnet run --project DailyTaskManager.Web
 ```
 
-The API listens on `http://localhost:5200`.
+The API listens on `http://localhost:5200`. In Development, open the interactive API docs at
+`http://localhost:5200/scalar`. The health check is at `http://localhost:5200/health`.
 
 ### Build and test
 

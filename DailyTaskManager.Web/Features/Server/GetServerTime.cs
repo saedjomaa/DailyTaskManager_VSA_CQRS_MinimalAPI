@@ -58,7 +58,13 @@ public static class GetServerTime
         public void MapEndpoint(IEndpointRouteBuilder app) =>
             app.MapGet("server/time", HandleAsync)
                 .WithName(nameof(GetServerTime))
-                .WithTags("Server");
+                .WithTags("Server")
+                // Documentation for OpenAPI/Scalar. HandleAsync returns IResult, which says nothing about
+                // the possible responses, so we describe them here.
+                .WithSummary("Get the server time")
+                .WithDescription("Returns the current server time, optionally converted to a time zone such as 'UTC' or 'Arab Standard Time'.")
+                .Produces<Response>(StatusCodes.Status200OK)
+                .ProducesValidationProblem();
 
         private static async Task<IResult> HandleAsync(
             string? timeZone,
