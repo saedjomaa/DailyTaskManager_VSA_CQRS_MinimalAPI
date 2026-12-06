@@ -23,6 +23,7 @@ See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHI
 - [x] **11.** `AppDbContext` + SQLite + entity configurations; add a database health check to `/health` (Unhealthy until the database is created in phase 12).
 - [x] **12.** First EF Core migration `InitialCreate` (`dotnet-ef` local tool) + `MigrateDatabaseAsync()` at startup in Development; `/health` is Healthy.
   - *Added after phase 12, on request:* **Serilog** (Console + daily files in `logs/`, 14 kept, request logging), same as the Carter template.
+  - *Added after phase 12, on request:* **Correlation id** (`CorrelationIdMiddleware`): one id per request in every log line, the `X-Correlation-Id` header and ProblemDetails `correlationId`. Log file draws a `=====` separator before every request (`Serilog.Expressions`).
 - [ ] **13.** Seed demo data.
 
 ## Part C — Authentication

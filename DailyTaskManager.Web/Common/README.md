@@ -4,6 +4,7 @@ Small, generic building blocks that **every slice uses** but that contain **no b
 
 Planned:
 - `Cqrs/`       — `ICommand`, `IQuery`, handlers, `AddCqrs()` scanning, decorators + `Decorate()` helper
+- `Diagnostics/` — `CorrelationIdMiddleware`: one id per request in logs, response header and ProblemDetails
 - `Endpoints/`  — `IEndpoint` and automatic endpoint registration
 - `Errors/`     — `GlobalExceptionHandler` for unexpected exceptions (→ 500 ProblemDetails)
 - `Results/`    — `Result<T>` and `Error`, mapped to HTTP responses

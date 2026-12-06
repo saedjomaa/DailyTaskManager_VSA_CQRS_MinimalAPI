@@ -1,4 +1,5 @@
 using DailyTaskManager.Web.Common.Cqrs;
+using DailyTaskManager.Web.Common.Diagnostics;
 using DailyTaskManager.Web.Common.Endpoints;
 using DailyTaskManager.Web.Common.Errors;
 using DailyTaskManager.Web.Infrastructure.Data;
@@ -31,8 +32,11 @@ builder.Services.AddOpenApi(options =>
         : OpenApiOptions.CreateDefaultSchemaReferenceId(type);
 });
 
-// Gives every error response the standard ProblemDetails shape.
-builder.Services.AddProblemDetails();
+// Gives every error response the standard ProblemDetails shape,
+// plus the request's correlation id so a user can report it and we can find its logs.
+builder.Services.AddProblemDetails(options =>
+    options.CustomizeProblemDetails = context =>
+        context.ProblemDetails.Extensions["correlationId"] = context.HttpContext.TraceIdentifier);
 
 // Turns unexpected exceptions into a logged, safe 500 ProblemDetails.
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -55,6 +59,10 @@ builder.Services.AddEndpoints(typeof(Program).Assembly);
 
 var app = builder.Build();
 
+// First: gives the request its correlation id, so every log line after it (including the
+// request-logging line below and the exception handler) carries the same id.
+app.UseMiddleware<CorrelationIdMiddleware>();
+
 // One log line per HTTP request: "HTTP GET /api/server/time responded 200 in 12.3 ms".
 app.UseSerilogRequestLogging();
 
@@ -75,7 +83,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapGet("/", () => "Hello World!");
-
 // Outside /api on purpose: it is for infrastructure, not for the Vue app.
 app.MapHealthChecks("/health");
 

@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# SQLite database: created and migrated automatically on start (Development), so it is not committed
+*.db
+# SQLite temporary files (write-ahead log + shared memory), created while the app runs
+*.db-shm
+*.db-wal

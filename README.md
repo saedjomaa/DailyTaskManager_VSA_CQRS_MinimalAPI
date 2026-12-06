@@ -48,6 +48,7 @@ VUE_VSA_CQRS_MinimalAPI/
 │   │   ├── Results/                    Result<T>, Error, ToHttpResult()
 │   │   ├── Cqrs/                       ICommand, IQuery, handlers, decorators, AddCqrs()
 │   │   ├── Endpoints/                  endpoint auto-registration
+│   │   ├── Errors/ · Diagnostics/      global exception handler, correlation id
 │   │   └── Auth/                       JWT, current user
 │   ├── Domain/                      ← entities: User, Project, TaskItem, Tag, Comment, Attachment
 │   ├── Infrastructure/              ← database (EF Core + SQLite), live notifications
@@ -139,6 +140,7 @@ The API listens on `http://localhost:5200`. In Development, open the interactive
 In Development the SQLite database (`DailyTaskManager.Web/dailytasks.db`) is created and migrated automatically on
 start; delete the file to start again from an empty database.
 Logs are written to the console and to `DailyTaskManager.Web/logs/log-YYYYMMDD.txt` (one file per day, 14 kept).
+Every response has an `X-Correlation-Id` header; search the log file for it to see everything that request did.
 
 ### Build and test
 
