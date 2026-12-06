@@ -1,0 +1,148 @@
+# Daily Task Manager
+
+A learning **template project**: an ASP.NET Core **Minimal API** built with **Vertical Slice Architecture** and
+**CQRS**, with a **Vue 3.5** single-page app living **inside the same web project**.
+
+The app manages daily work: projects, tasks on a Kanban board, tags, comments, attachments, a dashboard and
+live notifications. The frontend is designed to use almost every Vue feature.
+
+> 🚧 **Work in progress.** The project is built step by step, one small phase at a time.
+> See [PLAN.md](PLAN.md) for the 50 phases and which ones are done.
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Backend | .NET 11, ASP.NET Core Minimal API |
+| Architecture | Vertical Slice Architecture + CQRS |
+| CQRS | Own `ICommand` / `IQuery` + handlers, **injected directly** into endpoints (no MediatR, no dispatcher) |
+| Cross-cutting | Validation + logging decorators, applied with an own `Decorate()` helper (no Scrutor) |
+| Errors | Result pattern → ProblemDetails (RFC 9457) |
+| Database | SQLite + EF Core |
+| Auth | JWT bearer tokens |
+| API docs | OpenAPI + Scalar UI |
+| Frontend | Vue 3.5 + TypeScript + Vite + Vue Router + Pinia |
+| Languages | Arabic + English with RTL/LTR switching (vue-i18n) |
+| Tests | xUnit + `WebApplicationFactory` |
+
+---
+
+## Project structure
+
+The solution is flat: no `src/`, `tests/`, `backend/` or `frontend/` folders.
+
+```
+VUE_VSA_CQRS_MinimalAPI/
+├── DailyTaskManager.slnx
+├── README.md · PLAN.md · REQUIREMENTS.md · ARCHITECTURE.md · AGENTS.md · CLAUDE.md
+│
+├── DailyTaskManager.Web/            ← ONE project: the API + the Vue app
+│   ├── Program.cs                   ← app startup
+│   ├── Features/                    ← vertical slices, one file per use case
+│   │   ├── Projects/                   e.g. CreateProject.cs, GetProjects.cs
+│   │   └── Tasks/ · Tags/ · Comments/ · Attachments/ · Dashboard/ · Auth/ · Notifications/
+│   ├── Common/                      ← generic building blocks, no business logic
+│   │   ├── Results/                    Result<T>, Error, ToHttpResult()
+│   │   ├── Cqrs/                       ICommand, IQuery, handlers, decorators, AddCqrs()
+│   │   ├── Endpoints/                  endpoint auto-registration
+│   │   └── Auth/                       JWT, current user
+│   ├── Domain/                      ← entities: User, Project, TaskItem, Tag, Comment, Attachment
+│   ├── Infrastructure/              ← database (EF Core + SQLite), live notifications
+│   ├── ClientApp/                   ← the Vue 3.5 app (TypeScript, Vite)
+│   └── wwwroot/                     ← built Vue files, served by the API in production
+│
+└── DailyTaskManager.Web.Tests/      ← integration tests
+```
+
+### What lives where
+
+| Folder | Purpose | Rule |
+|---|---|---|
+| `Features/` | One file per use case: request, validator, handler, response and endpoint together | Slices never call each other |
+| `Common/` | Small generic pieces every slice uses | No business words ("Project", "Task") |
+| `Domain/` | The entities and their relations | No HTTP, no EF Core attributes |
+| `Infrastructure/` | Talks to the outside world: database, files, real-time | Knows nothing about slices |
+| `ClientApp/` | The Vue app | Talks to the API only over HTTP (`/api/...`) |
+
+Dependency direction: `Features → Common, Domain, Infrastructure`. Never the reverse.
+
+---
+
+## How a request flows
+
+```
+HTTP request  →  Endpoint (Minimal API)
+              →  injected handler, wrapped by decorators:
+                    LoggingDecorator → ValidationDecorator → Handler (business logic, EF Core)
+              ←  Result<T>
+              ←  ToHttpResult():  success → 200 / 201 / 204
+                                  failure → ProblemDetails 400 / 401 / 404 / 409
+```
+
+### A slice in one file
+
+```csharp
+// Features/Projects/CreateProject.cs
+public static class CreateProject
+{
+    public sealed record Command(string Name, string? Description) : ICommand<Guid>;
+
+    public sealed class Validator : AbstractValidator<Command> { /* rules */ }
+
+    public sealed class Handler : ICommandHandler<Command, Guid>
+    {
+        public async Task<Result<Guid>> Handle(Command command, CancellationToken ct) { /* logic */ }
+    }
+
+    // + the endpoint that maps POST /api/projects and calls the handler
+}
+```
+
+---
+
+## Frontend inside the API
+
+The Vue app lives in `DailyTaskManager.Web/ClientApp`, so the whole application is **one project**.
+
+| | What happens |
+|---|---|
+| **Development** | `dotnet run` starts the API and launches the Vite dev server through SpaProxy. Vite forwards `/api` calls to the API. |
+| **Production** | `dotnet publish` builds the Vue app into `wwwroot`. The API serves it, so you deploy **one** app on **one** port. |
+
+---
+
+## Getting started
+
+### Requirements
+- .NET SDK 11
+- Node.js 20.19+ or 22.12+ (developed with Node 24)
+
+### Run
+
+From the solution folder:
+
+```powershell
+dotnet run --project DailyTaskManager.Web
+```
+
+The API listens on `http://localhost:5200`.
+
+### Build and test
+
+```powershell
+dotnet build DailyTaskManager.slnx
+dotnet test
+```
+
+---
+
+## Documentation
+
+| File | Contents |
+|---|---|
+| [PLAN.md](PLAN.md) | The 50 build phases and their progress |
+| [REQUIREMENTS.md](REQUIREMENTS.md) | Decisions, functional and non-functional requirements, out of scope |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture in depth: slices, CQRS, errors, data, auth, frontend |
+| [AGENTS.md](AGENTS.md) | Instructions for AI coding assistants working on this project |

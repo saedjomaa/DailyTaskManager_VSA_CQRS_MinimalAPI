@@ -28,7 +28,7 @@ VUE_VSA_CQRS_MinimalAPI/
 │   ├── Program.cs
 │   ├── Common/
 │   │   ├── Cqrs/            ICommand, IQuery, handlers, decorators, Decorate(), AddCqrs()
-│   │   ├── Endpoints/       IEndpoint, MapEndpoints()
+│   │   ├── Endpoints/       IEndpoint, AddEndpoints(), MapEndpoints() (own code, no Carter)
 │   │   ├── Results/         Result<T>, Error, ToHttpResult()
 │   │   └── Auth/            JwtOptions, TokenService, ICurrentUser
 │   ├── Domain/              User, Project, TaskItem, Tag, Comment, Attachment
@@ -36,6 +36,7 @@ VUE_VSA_CQRS_MinimalAPI/
 │   │   ├── Data/            AppDbContext, configurations, migrations, seed
 │   │   └── Notifications/   NotificationHub (SSE)
 │   ├── Features/
+│   │   ├── Server/          GetServerTime (first, smallest slice)
 │   │   ├── Auth/            Register, Login, GetCurrentUser
 │   │   ├── Projects/        CreateProject, UpdateProject, DeleteProject, ArchiveProject, GetProjects, GetProjectById
 │   │   ├── Tasks/           CreateTask, UpdateTask, DeleteTask, ChangeTaskStatus, GetTasksByProject
@@ -138,6 +139,8 @@ The frontend mirrors the backend: it is organized **by feature** too.
 
 ## API conventions
 - All routes start with `/api`, grouped per feature (`/api/projects`, `/api/tasks`, ...).
+  `MapEndpoints()` adds the `/api` prefix, so a slice maps `"projects"`, not `"/api/projects"`.
+- Every slice has a nested `Endpoint : IEndpoint` class; `AddEndpoints()` finds them all by scanning.
 - JSON in camelCase.
 - Status codes: `200 OK`, `201 Created` (+ `Location`), `204 No Content`, `400`, `401`, `404`, `409`.
 - Lists return `{ items, page, pageSize, totalCount }`.

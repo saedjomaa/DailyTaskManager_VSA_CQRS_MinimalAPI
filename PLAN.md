@@ -3,7 +3,7 @@
 We build **one phase at a time**. Each phase: explain the concept → write a little code → run and verify → summarize.
 Tick a box when the phase is done.
 
-See also: [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [AGENTS.md](AGENTS.md)
+See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [AGENTS.md](AGENTS.md)
 
 ---
 
@@ -13,7 +13,7 @@ See also: [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHITECTURE.md](ARCHITECTURE.m
 - [x] **3.** `Result<T>` + `Error` + `ToHttpResult()` → ProblemDetails. *Concept: Result pattern vs exceptions.* (temporary demo endpoints `/api/demo/results/*` in `Program.cs`, removed in phase 6)
 - [x] **4.** CQRS interfaces: `ICommand`, `IQuery`, `ICommandHandler`, `IQueryHandler`. *Concept: separating reads and writes.*
 - [x] **5.** `AddCqrs()` assembly scanning; endpoints get their handler **injected directly** (a custom `IDispatcher` was built, then removed by decision — same style as the Carter template). *Concept: dependency injection.* (temporary demo `/api/demo/handlers/*` + demo handlers in `Program.cs`, removed in phase 6)
-- [ ] **6.** `IEndpoint` + `MapEndpoints()` auto-registration; first tiny slice `GetServerTime`; remove the phase-3 and phase-5 demo code. *Concept: a slice end to end.*
+- [x] **6.** Own `IEndpoint` (no Carter) + `AddEndpoints()`/`MapEndpoints()` under `/api`; first slice `Features/Server/GetServerTime.cs`; demo code removed; README.md added. *Concept: a slice end to end.*
 - [ ] **7.** FluentValidation + `ValidationDecorator`, wired with our **own small `Decorate()` helper** (no Scrutor). *Concept: decorators / pipeline.*
 - [ ] **8.** `LoggingDecorator` + global exception handler.
 - [ ] **9.** OpenAPI + Scalar UI; try the endpoint in the browser.
@@ -71,7 +71,7 @@ See also: [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHITECTURE.md](ARCHITECTURE.m
 
 ## Part H — Finish
 - [ ] **49.** Lint, type-check and build cleanup.
-- [ ] **50.** README (Arabic + English) with run instructions and a feature map.
+- [ ] **50.** Finalize README.md (created early, in phase 6): run instructions, screenshots and a feature map.
 
 ---
 

@@ -11,6 +11,7 @@ Vue 3.5 frontend **inside the same project**. The frontend should exercise almos
 | Backend | .NET 11, ASP.NET Core Minimal API |
 | Architecture | Vertical Slice Architecture (one file per use case) |
 | CQRS | Own `ICommand`/`IQuery` + handlers, **injected directly into endpoints** — no dispatcher, **no MediatR** |
+| Endpoint discovery | Own `IEndpoint` + `AddEndpoints()`/`MapEndpoints()` — **no Carter** |
 | Decorators | Validation + logging decorators, applied with our **own small `Decorate()` helper** — **no Scrutor** |
 | Database | SQLite + EF Core |
 | Authentication | JWT (register, login, protected endpoints) |
