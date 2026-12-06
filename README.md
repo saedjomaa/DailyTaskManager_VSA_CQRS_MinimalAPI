@@ -121,7 +121,13 @@ The Vue app lives in `DailyTaskManager.Web/ClientApp`, so the whole application 
 
 ### Run
 
-From the solution folder:
+From the solution folder, once after cloning (installs the local `dotnet-ef` tool):
+
+```powershell
+dotnet tool restore
+```
+
+Then:
 
 ```powershell
 dotnet run --project DailyTaskManager.Web
@@ -129,6 +135,8 @@ dotnet run --project DailyTaskManager.Web
 
 The API listens on `http://localhost:5200`. In Development, open the interactive API docs at
 `http://localhost:5200/scalar`. The health check is at `http://localhost:5200/health`.
+In Development the SQLite database (`DailyTaskManager.Web/dailytasks.db`) is created and migrated automatically on
+start; delete the file to start again from an empty database.
 
 ### Build and test
 

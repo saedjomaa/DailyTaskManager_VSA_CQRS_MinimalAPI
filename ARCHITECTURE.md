@@ -116,9 +116,61 @@ HTTP request
 - `LoggingDecorator` logs every command/query: `Handling X` → `Handled X in N ms` (info) or
   `X failed ...: code - description` (warning).
 
+## Domain
+
+```
+User 1 ──── * Project 1 ──── * TaskItem * ──── * Tag
+  │                              │  │                ▲
+  │                              │  └── 1 ── * Attachment
+  │                              └───── 1 ── * Comment
+  ├───────────── 1 ── * Comment (author)       │
+  └───────────── 1 ── * Tag (owner) ───────────┘
+```
+
+| Entity | Key fields | Behavior |
+|---|---|---|
+| `User` | Name, Email (normalized), PasswordHash | `Create`, `NormalizeEmail` |
+| `Project` | OwnerId, Name, Description, Color, IsArchived | `Create`, `Update`, `Archive`, `Restore` |
+| `TaskItem` | ProjectId, Title, Status, Priority, DueDate, CompletedAtUtc | `Create`, `Update`, `ChangeStatus`, `SetTags`, `IsOverdue` |
+| `Tag` | OwnerId, Name, Color | `Create` |
+| `Comment` | TaskItemId, AuthorId, Text | `Create` |
+| `Attachment` | TaskItemId, FileName, ContentType, SizeBytes, StoredFileName | `Create` |
+
+Style (same as the Carter template):
+- **Rich entities:** private constructor, private setters, a static `Create()` factory and behavior methods.
+  An entity can only be changed through its methods, so it is always valid.
+- **Guards** (`ArgumentException.ThrowIf...`) protect invariants. User input is validated earlier by the slice's
+  FluentValidation validator, so a guard firing means a bug, not bad input.
+- `MaximumXxxLength` constants are shared by guards, validators and EF configurations.
+- Ids are `Guid.CreateVersion7()` (time-ordered, good for database indexes).
+- Times are `DateTime` in **UTC** (`...AtUtc`), passed in from `TimeProvider`; due dates are `DateOnly`.
+  Not `DateTimeOffset`: SQLite cannot sort or compare it in queries.
+- Collections are private `List<T>` fields exposed as `IReadOnlyCollection<T>`.
+- The task entity is `TaskItem`, not `Task`, to avoid clashing with `System.Threading.Tasks.Task`.
+
 ## Data
-- EF Core with SQLite, file `dailytasks.db`.
-- Migrations live in `Infrastructure/Data/Migrations`; applied at startup in Development, then seeded with demo data.
+- EF Core with SQLite. Connection string `ConnectionStrings:Database` in `appsettings.json`
+  (`Data Source=dailytasks.db;Foreign Keys=True`); a relative path is resolved against the project folder.
+- `AppDbContext` (`Infrastructure/Data`) is used **directly** by handlers: no repositories, no extra interface.
+- One `IEntityTypeConfiguration<T>` per entity in `Infrastructure/Data/Configurations`, loaded with
+  `ApplyConfigurationsFromAssembly`. Lengths come from the entities' `MaximumXxxLength` constants.
+
+| Table | Notes |
+|---|---|
+| `Users` | unique index on `Email` |
+| `Projects` | FK `OwnerId` → Users (cascade); `Project.Tasks` → Tasks (cascade) |
+| `Tasks` | enums stored as numbers; index (`ProjectId`, `Status`) for the Kanban board |
+| `TaskItemTags` | join table of the many-to-many, columns (`TaskItemId`, `TagId`), no C# class |
+| `Tags` | FK `OwnerId` → Users (cascade); unique (`OwnerId`, `Name`) |
+| `Comments` | FK `TaskItemId` (cascade), FK `AuthorId` → Users (**restrict**); index (`TaskItemId`, `CreatedAtUtc`) |
+| `Attachments` | FK `TaskItemId` (cascade); unique `StoredFileName` |
+
+- `/health` includes a `database` check (`AddDbContextCheck<AppDbContext>`).
+- Migrations live in `Infrastructure/Data/Migrations` and are created with the **local** `dotnet-ef` tool
+  (`dotnet-tools.json` at the solution root). In Development, `MigrateDatabaseAsync()` applies them at startup;
+  in production they should be applied on purpose by a deployment step. Seed data follows in phase 13.
+- The database file (`dailytasks.db`, plus `-wal`/`-shm` while running) is created next to the project and is
+  not source code: it can be deleted at any time and is rebuilt from the migrations on the next start.
 - Every user-owned entity is filtered by the current user's id.
 
 ## Authentication

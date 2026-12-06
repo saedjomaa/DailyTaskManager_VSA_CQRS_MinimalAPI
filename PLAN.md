@@ -19,9 +19,9 @@ See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHI
 - [x] **9.** OpenAPI (`/openapi/v1.json`) + Scalar UI (`/scalar`, Development only, opens on F5); schemas named per slice (`GetServerTimeResponse`). Optional health checks **applied**: `/health`.
 
 ## Part B — Data
-- [ ] **10.** Domain entities: `User`, `Project`, `TaskItem`, `Tag`, `Comment`, `Attachment`. *Concept: entities + relations.*
-- [ ] **11.** `AppDbContext` + SQLite + entity configurations; add a database health check to `/health`.
-- [ ] **12.** First EF Core migration (`dotnet-ef` local tool) + `Database.Migrate()`; inspect the `.db` file.
+- [x] **10.** Domain entities (rich style, same as the Carter template) + enums `TaskItemStatus`, `TaskPriority`: `User`, `Project`, `TaskItem`, `Tag`, `Comment`, `Attachment`. *Concept: entities + relations.*
+- [x] **11.** `AppDbContext` + SQLite + entity configurations; add a database health check to `/health` (Unhealthy until the database is created in phase 12).
+- [x] **12.** First EF Core migration `InitialCreate` (`dotnet-ef` local tool) + `MigrateDatabaseAsync()` at startup in Development; `/health` is Healthy.
 - [ ] **13.** Seed demo data.
 
 ## Part C — Authentication

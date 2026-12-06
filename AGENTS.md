@@ -43,6 +43,10 @@ Run from the solution root (`VUE_VSA_CQRS_MinimalAPI`):
 dotnet build DailyTaskManager.slnx
 dotnet run --project DailyTaskManager.Web
 dotnet test
+
+# EF Core migrations (local tool; run "dotnet tool restore" once after cloning)
+dotnet ef migrations add <Name> --project DailyTaskManager.Web --output-dir Infrastructure/Data/Migrations
+dotnet ef migrations list --project DailyTaskManager.Web
 ```
 
 Frontend (from `DailyTaskManager.Web/ClientApp`, after phase 30):

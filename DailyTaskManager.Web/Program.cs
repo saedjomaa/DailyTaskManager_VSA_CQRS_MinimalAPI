@@ -1,6 +1,7 @@
 using DailyTaskManager.Web.Common.Cqrs;
 using DailyTaskManager.Web.Common.Endpoints;
 using DailyTaskManager.Web.Common.Errors;
+using DailyTaskManager.Web.Infrastructure.Data;
 using Microsoft.AspNetCore.OpenApi;
 using Scalar.AspNetCore;
 
@@ -29,8 +30,11 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 // Health checks: /health answers "Healthy" or "Unhealthy" for monitoring tools (Docker, Kubernetes, Azure, ...).
-// A database check is added in phase 11.
+// AddDatabase() below adds a database check to it.
 builder.Services.AddHealthChecks();
+
+// EF Core + SQLite (connection string "Database" in appsettings.json).
+builder.Services.AddDatabase(builder.Configuration, builder.Environment);
 
 // The system clock, injected wherever the current time is needed (testable, unlike DateTime.Now).
 builder.Services.AddSingleton(TimeProvider.System);
@@ -51,6 +55,10 @@ app.UseExceptionHandler();
 //   /scalar          → Scalar, an interactive UI to read and try the API
 if (app.Environment.IsDevelopment())
 {
+    // Creates/updates the SQLite database from the migrations. Development only: in production,
+    // migrations are applied on purpose by a deployment step, not silently at startup.
+    await app.Services.MigrateDatabaseAsync();
+
     app.MapOpenApi();
     app.MapScalarApiReference(options => options.WithTitle("Daily Task Manager API"));
 }
