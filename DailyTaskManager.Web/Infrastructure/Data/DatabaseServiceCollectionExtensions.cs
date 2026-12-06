@@ -15,6 +15,7 @@ public static class DatabaseServiceCollectionExtensions
             .UseSqlite(connectionString)
             // In Development, show parameter values in EF Core's SQL logs (never in production).
             .EnableSensitiveDataLogging(environment.IsDevelopment()));
+                    .UseAsyncSeeding((db, _, cancellationToken) =>
 
         // /health now also checks that the database can be reached.
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
