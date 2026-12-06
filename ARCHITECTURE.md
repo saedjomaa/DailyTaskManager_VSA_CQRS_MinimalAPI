@@ -102,6 +102,9 @@ HTTP request
   `ICommandHandler<CreateProject.Command, Guid> handler`. Handlers are found by **assembly scanning** in `AddCqrs()`.
 - Decorators wrap handlers to add cross-cutting behavior without touching the handlers. They are applied with our
   own small `Decorate()` helper (no Scrutor), so DI returns `Logging → Validation → Handler`.
+- `AddCqrs()` does it all: registers handlers, registers FluentValidation validators, then applies the decorators.
+  Each `Decorate()` call wraps the previous one, so the decorator registered **last** runs **first**.
+- Validation error field names are camelCase (`timeZone`), matching the JSON.
 
 ## Errors: Result pattern
 - Expected failures (not found, validation, conflict, unauthorized) are **returned** as `Result.Failure(Error)`,

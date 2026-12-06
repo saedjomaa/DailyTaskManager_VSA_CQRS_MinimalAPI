@@ -1,4 +1,5 @@
 using System.Reflection;
+using FluentValidation;
 
 namespace DailyTaskManager.Web.Common.Cqrs;
 
@@ -13,14 +14,17 @@ public static class CqrsServiceCollectionExtensions
     ];
 
     /// <summary>
-    /// Registers EVERY command/query handler found in the assembly.
-    /// So a new slice never needs a manual line in Program.cs: write the handler, and it is picked up.
-    /// Endpoints then ask DI for the handler they need, e.g. ICommandHandler&lt;CreateProject.Command, Guid&gt;.
+    /// Registers EVERY command/query handler and validator found in the assembly, then wraps each handler
+    /// with the decorators. So a new slice never needs a manual line in Program.cs.
+    /// Endpoints ask DI for the handler they need, e.g. ICommandHandler&lt;CreateProject.Command, Guid&gt;,
+    /// and receive it already wrapped: ValidationDecorator → Handler.
     /// </summary>
     public static IServiceCollection AddCqrs(this IServiceCollection services, Assembly assembly)
     {
+        // 1. Handlers
         var handlers =
             from type in assembly.GetTypes()
+            // Generic type definitions (our decorators) are skipped: they are not handlers.
             where type is { IsClass: true, IsAbstract: false, IsGenericTypeDefinition: false }
             from implemented in type.GetInterfaces()
             where implemented.IsGenericType && HandlerInterfaces.Contains(implemented.GetGenericTypeDefinition())
@@ -31,6 +35,14 @@ public static class CqrsServiceCollectionExtensions
             // Scoped = one instance per HTTP request, the same lifetime as the database context.
             services.AddScoped(service, implementation);
         }
+
+        // 2. Validators: every AbstractValidator<T> in the assembly (FluentValidation's own scanner).
+        services.AddValidatorsFromAssembly(assembly, ServiceLifetime.Scoped, includeInternalTypes: true);
+
+        // 3. Decorators: each call wraps around the previous one, so the LAST one registered runs FIRST.
+        services.Decorate(typeof(ICommandHandler<>), typeof(ValidationDecorator.CommandHandler<>));
+        services.Decorate(typeof(ICommandHandler<,>), typeof(ValidationDecorator.CommandHandler<,>));
+        services.Decorate(typeof(IQueryHandler<,>), typeof(ValidationDecorator.QueryHandler<,>));
 
         return services;
     }

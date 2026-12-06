@@ -14,7 +14,7 @@ See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHI
 - [x] **4.** CQRS interfaces: `ICommand`, `IQuery`, `ICommandHandler`, `IQueryHandler`. *Concept: separating reads and writes.*
 - [x] **5.** `AddCqrs()` assembly scanning; endpoints get their handler **injected directly** (a custom `IDispatcher` was built, then removed by decision — same style as the Carter template). *Concept: dependency injection.* (temporary demo `/api/demo/handlers/*` + demo handlers in `Program.cs`, removed in phase 6)
 - [x] **6.** Own `IEndpoint` (no Carter) + `AddEndpoints()`/`MapEndpoints()` under `/api`; first slice `Features/Server/GetServerTime.cs`; demo code removed; README.md added. *Concept: a slice end to end.*
-- [ ] **7.** FluentValidation + `ValidationDecorator`, wired with our **own small `Decorate()` helper** (no Scrutor). *Concept: decorators / pipeline.*
+- [x] **7.** FluentValidation + `ValidationDecorator`, wired with our **own small `Decorate()` helper** (no Scrutor); `GetServerTime` got an optional validated `timeZone`. *Concept: decorators / pipeline.*
 - [ ] **8.** `LoggingDecorator` + global exception handler.
 - [ ] **9.** OpenAPI + Scalar UI; try the endpoint in the browser.
 
