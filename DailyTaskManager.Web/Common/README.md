@@ -5,6 +5,7 @@ Small, generic building blocks that **every slice uses** but that contain **no b
 Planned:
 - `Cqrs/`       — `ICommand`, `IQuery`, handlers, `AddCqrs()` scanning, decorators + `Decorate()` helper
 - `Endpoints/`  — `IEndpoint` and automatic endpoint registration
+- `Errors/`     — `GlobalExceptionHandler` for unexpected exceptions (→ 500 ProblemDetails)
 - `Results/`    — `Result<T>` and `Error`, mapped to HTTP responses
 - `Auth/`       — JWT settings, token service, current user
 

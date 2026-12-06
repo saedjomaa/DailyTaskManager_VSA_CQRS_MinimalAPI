@@ -29,6 +29,7 @@ VUE_VSA_CQRS_MinimalAPI/
 │   ├── Common/
 │   │   ├── Cqrs/            ICommand, IQuery, handlers, decorators, Decorate(), AddCqrs()
 │   │   ├── Endpoints/       IEndpoint, AddEndpoints(), MapEndpoints() (own code, no Carter)
+│   │   ├── Errors/          GlobalExceptionHandler (unexpected exceptions → 500 ProblemDetails)
 │   │   ├── Results/         Result<T>, Error, ToHttpResult()
 │   │   └── Auth/            JwtOptions, TokenService, ICurrentUser
 │   ├── Domain/              User, Project, TaskItem, Tag, Comment, Attachment
@@ -109,8 +110,11 @@ HTTP request
 ## Errors: Result pattern
 - Expected failures (not found, validation, conflict, unauthorized) are **returned** as `Result.Failure(Error)`,
   not thrown.
-- Unexpected failures (bugs, the database is down) are exceptions, caught by the global exception handler and
-  returned as a 500 ProblemDetails.
+- Unexpected failures (bugs, the database is down) are exceptions, caught by `GlobalExceptionHandler`
+  (`IExceptionHandler` + `app.UseExceptionHandler()`), logged with the full stack trace, and returned as a safe
+  500 ProblemDetails without internal details.
+- `LoggingDecorator` logs every command/query: `Handling X` → `Handled X in N ms` (info) or
+  `X failed ...: code - description` (warning).
 
 ## Data
 - EF Core with SQLite, file `dailytasks.db`.

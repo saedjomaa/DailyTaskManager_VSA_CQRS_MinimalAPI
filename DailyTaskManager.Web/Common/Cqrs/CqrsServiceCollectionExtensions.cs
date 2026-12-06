@@ -17,7 +17,7 @@ public static class CqrsServiceCollectionExtensions
     /// Registers EVERY command/query handler and validator found in the assembly, then wraps each handler
     /// with the decorators. So a new slice never needs a manual line in Program.cs.
     /// Endpoints ask DI for the handler they need, e.g. ICommandHandler&lt;CreateProject.Command, Guid&gt;,
-    /// and receive it already wrapped: ValidationDecorator → Handler.
+    /// and receive it already wrapped: LoggingDecorator → ValidationDecorator → Handler.
     /// </summary>
     public static IServiceCollection AddCqrs(this IServiceCollection services, Assembly assembly)
     {
@@ -44,6 +44,16 @@ public static class CqrsServiceCollectionExtensions
         services.Decorate(typeof(ICommandHandler<,>), typeof(ValidationDecorator.CommandHandler<,>));
         services.Decorate(typeof(IQueryHandler<,>), typeof(ValidationDecorator.QueryHandler<,>));
 
+        services.Decorate(typeof(ICommandHandler<>), typeof(LoggingDecorator.CommandHandler<>));
+        services.Decorate(typeof(ICommandHandler<,>), typeof(LoggingDecorator.CommandHandler<,>));
+        services.Decorate(typeof(IQueryHandler<,>), typeof(LoggingDecorator.QueryHandler<,>));
+
+        /*
+         قاعدة مهمة: الغلاف الذي يُسجَّل أخيراً يعمل أولاً، كأنك تلبس معطفاً فوق قميص. وجعلنا الـ Logging في الخارج لكي:
+            يقيس الوقت الكامل، بما فيه وقت التحقق.
+            يسجّل الطلبات التي رفضها التحقق أيضاً، فنرى في السجلات كم طلباً رُفض.
+         */
+        // Result:  LoggingDecorator → ValidationDecorator → Handler
         return services;
     }
 }
