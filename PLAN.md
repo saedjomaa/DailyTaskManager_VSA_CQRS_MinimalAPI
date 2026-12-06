@@ -24,7 +24,7 @@ See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHI
 - [x] **12.** First EF Core migration `InitialCreate` (`dotnet-ef` local tool) + `MigrateDatabaseAsync()` at startup in Development; `/health` is Healthy.
   - *Added after phase 12, on request:* **Serilog** (Console + daily files in `logs/`, 14 kept, request logging), same as the Carter template.
   - *Added after phase 12, on request:* **Correlation id** (`CorrelationIdMiddleware`): one id per request in every log line, the `X-Correlation-Id` header and ProblemDetails `correlationId`. Log file draws a `=====` separator before every request (`Serilog.Expressions`).
-- [ ] **13.** Seed demo data.
+- [x] **13.** Seed demo data: `DemoDataSeeder` via `UseAsyncSeeding` (Development, empty database only) — demo user, 3 projects (1 archived), 3 tags, 6 tasks with due dates relative to today, 3 comments.
 
 ## Part C — Authentication
 - [ ] **14.** `Register` slice + `PasswordHasher`.

@@ -168,7 +168,12 @@ Style (same as the Carter template):
 - `/health` includes a `database` check (`AddDbContextCheck<AppDbContext>`).
 - Migrations live in `Infrastructure/Data/Migrations` and are created with the **local** `dotnet-ef` tool
   (`dotnet-tools.json` at the solution root). In Development, `MigrateDatabaseAsync()` applies them at startup;
-  in production they should be applied on purpose by a deployment step. Seed data follows in phase 13.
+  in production they should be applied on purpose by a deployment step.
+- **Demo data** (`DemoDataSeeder`, Development only) is added with EF Core's `UseAsyncSeeding`/`UseSeeding`, which
+  EF Core calls right after migrating. It runs only when the database has no users, builds entities through their
+  `Create()` methods, and uses due dates relative to today (overdue, today, tomorrow, next week), so the demo never
+  goes stale. Not `HasData`: that would freeze ids and dates inside a migration. Demo login:
+  `demo@dailytasks.local` / `Demo123!`.
 - The database file (`dailytasks.db`, plus `-wal`/`-shm` while running) is created next to the project and is
   not source code: it can be deleted at any time and is rebuilt from the migrations on the next start.
 - Every user-owned entity is filtered by the current user's id.

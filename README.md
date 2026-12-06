@@ -138,7 +138,8 @@ dotnet run --project DailyTaskManager.Web
 The API listens on `http://localhost:5200`. In Development, open the interactive API docs at
 `http://localhost:5200/scalar`. The health check is at `http://localhost:5200/health`.
 In Development the SQLite database (`DailyTaskManager.Web/dailytasks.db`) is created and migrated automatically on
-start; delete the file to start again from an empty database.
+start and filled with demo data; delete the file to start again with fresh demo data.
+Demo login: `demo@dailytasks.local` / `Demo123!`.
 Logs are written to the console and to `DailyTaskManager.Web/logs/log-YYYYMMDD.txt` (one file per day, 14 kept).
 Every response has an `X-Correlation-Id` header; search the log file for it to see everything that request did.
 

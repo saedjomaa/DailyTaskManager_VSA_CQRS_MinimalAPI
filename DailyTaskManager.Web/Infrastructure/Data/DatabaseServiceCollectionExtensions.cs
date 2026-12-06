@@ -11,11 +11,26 @@ public static class DatabaseServiceCollectionExtensions
     {
         var connectionString = BuildConnectionString(configuration, environment);
 
-        services.AddDbContext<AppDbContext>(options => options
-            .UseSqlite(connectionString)
-            // In Development, show parameter values in EF Core's SQL logs (never in production).
-            .EnableSensitiveDataLogging(environment.IsDevelopment()));
+        // (serviceProvider, options): the overload that gives access to other services (here TimeProvider).
+        services.AddDbContext<AppDbContext>((serviceProvider, options) =>
+        {
+            options
+                .UseSqlite(connectionString)
+                // In Development, show parameter values in EF Core's SQL logs (never in production).
+                .EnableSensitiveDataLogging(environment.IsDevelopment());
+
+            // Demo data, Development only. EF Core calls these right after applying migrations:
+            // the async one from MigrateAsync() (our startup), the sync one from Migrate()/"dotnet ef database update".
+            if (environment.IsDevelopment())
+            {
+                var timeProvider = serviceProvider.GetRequiredService<TimeProvider>();
+                options
                     .UseAsyncSeeding((db, _, cancellationToken) =>
+                        DemoDataSeeder.SeedAsync(db, timeProvider, cancellationToken))
+                    .UseSeeding((db, _) =>
+                        DemoDataSeeder.SeedAsync(db, timeProvider, CancellationToken.None).GetAwaiter().GetResult());
+            }
+        });
 
         // /health now also checks that the database can be reached.
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
