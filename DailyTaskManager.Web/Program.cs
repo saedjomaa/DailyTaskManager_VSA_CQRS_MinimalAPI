@@ -4,8 +4,16 @@ using DailyTaskManager.Web.Common.Errors;
 using DailyTaskManager.Web.Infrastructure.Data;
 using Microsoft.AspNetCore.OpenApi;
 using Scalar.AspNetCore;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Serilog replaces the built-in logging output. Our code still uses the standard ILogger;
+// Serilog only decides WHERE logs go: the console and daily files in logs/ (see "Serilog" in appsettings.json).
+builder.Services.AddSerilog((services, logging) => logging
+    .ReadFrom.Configuration(builder.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext());
 
 // Builds the OpenAPI document: a machine-readable description of every endpoint.
 builder.Services.AddOpenApi(options =>
@@ -47,7 +55,10 @@ builder.Services.AddEndpoints(typeof(Program).Assembly);
 
 var app = builder.Build();
 
-// First in the pipeline, so it catches exceptions thrown by everything after it.
+// One log line per HTTP request: "HTTP GET /api/server/time responded 200 in 12.3 ms".
+app.UseSerilogRequestLogging();
+
+// Catches exceptions thrown by everything after it.
 app.UseExceptionHandler();
 
 // API documentation, only in Development:

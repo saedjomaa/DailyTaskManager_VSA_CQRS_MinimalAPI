@@ -22,6 +22,7 @@ See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHI
 - [x] **10.** Domain entities (rich style, same as the Carter template) + enums `TaskItemStatus`, `TaskPriority`: `User`, `Project`, `TaskItem`, `Tag`, `Comment`, `Attachment`. *Concept: entities + relations.*
 - [x] **11.** `AppDbContext` + SQLite + entity configurations; add a database health check to `/health` (Unhealthy until the database is created in phase 12).
 - [x] **12.** First EF Core migration `InitialCreate` (`dotnet-ef` local tool) + `MigrateDatabaseAsync()` at startup in Development; `/health` is Healthy.
+  - *Added after phase 12, on request:* **Serilog** (Console + daily files in `logs/`, 14 kept, request logging), same as the Carter template.
 - [ ] **13.** Seed demo data.
 
 ## Part C — Authentication

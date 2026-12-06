@@ -29,6 +29,8 @@ and [PLAN.md](PLAN.md).
   directly** (e.g. `ICommandHandler<CreateProject.Command, Guid> handler`). **No dispatcher, no MediatR.**
 - **Decorators:** applied with our own `Decorate()` helper in `Common/Cqrs`. **Do not add Scrutor.**
 - **Errors:** return `Result<T>` for expected failures; don't throw exceptions for them.
+- **Logging:** inject `ILogger<T>` as usual; Serilog (configured in `appsettings.json`) writes to the console and
+  `logs/`. Change sinks/levels in configuration, not in code.
 - **Database:** SQLite + EF Core. Queries use `AsNoTracking()` and project to DTOs.
 - **Endpoints:** each slice has a nested `Endpoint : IEndpoint` class (own code, **no Carter**). Routes are written
   without `/api` (`MapEndpoints()` adds it); every endpoint documents itself with `.WithSummary()`,

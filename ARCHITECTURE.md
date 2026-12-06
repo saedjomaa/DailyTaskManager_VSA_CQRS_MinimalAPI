@@ -204,6 +204,16 @@ The frontend mirrors the backend: it is organized **by feature** too.
 - Status codes: `200 OK`, `201 Created` (+ `Location`), `204 No Content`, `400`, `401`, `404`, `409`.
 - Lists return `{ items, page, pageSize, totalCount }`.
 
+## Logging (Serilog)
+- Code logs through the standard `ILogger<T>`; **Serilog** (`AddSerilog()` in `Program.cs`) decides where logs go.
+- Configured in the `"Serilog"` section of `appsettings.json` (no code change needed to tune it):
+  - **Console**: short format `[HH:mm:ss INF] message`.
+  - **File**: `DailyTaskManager.Web/logs/log-YYYYMMDD.txt`, a new file every day, the last **14** kept.
+- Minimum level `Information`; `Microsoft.AspNetCore` and EF Core only from `Warning`. In Development,
+  `appsettings.Development.json` shows the SQL that EF Core runs.
+- `UseSerilogRequestLogging()` writes one line per HTTP request (method, path, status, duration).
+- The `logs/` folder is generated at run time; don't commit it.
+
 ## Health checks
 - `GET /health` returns `Healthy` (200) or `Unhealthy` (503) as plain text, for monitoring tools.
 - It is mapped outside `/api`, because it is for infrastructure, not for the Vue app.

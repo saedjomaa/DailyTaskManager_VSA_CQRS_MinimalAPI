@@ -21,6 +21,7 @@ live notifications. The frontend is designed to use almost every Vue feature.
 | Cross-cutting | Validation + logging decorators, applied with an own `Decorate()` helper (no Scrutor) |
 | Errors | Result pattern → ProblemDetails (RFC 9457) |
 | Database | SQLite + EF Core |
+| Logging | Serilog (console + daily log files) |
 | Auth | JWT bearer tokens |
 | API docs | OpenAPI + Scalar UI |
 | Frontend | Vue 3.5 + TypeScript + Vite + Vue Router + Pinia |
@@ -137,6 +138,7 @@ The API listens on `http://localhost:5200`. In Development, open the interactive
 `http://localhost:5200/scalar`. The health check is at `http://localhost:5200/health`.
 In Development the SQLite database (`DailyTaskManager.Web/dailytasks.db`) is created and migrated automatically on
 start; delete the file to start again from an empty database.
+Logs are written to the console and to `DailyTaskManager.Web/logs/log-YYYYMMDD.txt` (one file per day, 14 kept).
 
 ### Build and test
 
