@@ -36,6 +36,8 @@ and [PLAN.md](PLAN.md).
 - **Secrets:** never put a real secret (e.g. `Jwt:SigningKey`) in `appsettings.json`. Development's key lives in
   `appsettings.Development.json`; other environments use environment variables (`Jwt__SigningKey`).
 - **Auth endpoints** (login, register) use `.RequireRateLimiting(RateLimitingExtensions.AuthPolicy)`.
+- **Protected by default:** every `/api` endpoint requires a login; only public ones add `.AllowAnonymous()`.
+  Handlers get the user from `ICurrentUser`, never from the request.
 - **Database:** SQLite + EF Core. Queries use `AsNoTracking()` and project to DTOs.
 - **Endpoints:** each slice has a nested `Endpoint : IEndpoint` class (own code, **no Carter**). Routes are written
   without `/api` (`MapEndpoints()` adds it); every endpoint documents itself with `.WithSummary()`,

@@ -97,6 +97,7 @@ public static class Register
         public void MapEndpoint(IEndpointRouteBuilder app) =>
             app.MapPost("auth/register", HandleAsync)
                 .WithName(nameof(Register))
+                .AllowAnonymous()   // public: a new user has no account yet
                 .WithTags("Auth")
                 .WithSummary("Register a new account")
                 .WithDescription("Creates a user. Password: at least 8 characters, with a lowercase letter and a digit.")
@@ -115,7 +116,8 @@ public static class Register
         {
             var result = await handler.Handle(command, cancellationToken);
 
-            // 201 Created: something new exists now. No Location header yet: "get current user" comes in phase 16.
+            // 201 Created: something new exists now. No Location header: the new user can only read
+            // their own data through /api/auth/me after logging in, there is no "/api/users/{id}".
             return result.ToHttpResult(user => TypedResults.Created((string?)null, user));
         }
     }

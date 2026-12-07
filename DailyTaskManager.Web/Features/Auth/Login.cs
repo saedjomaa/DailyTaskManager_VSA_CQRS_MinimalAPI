@@ -81,6 +81,7 @@ public static class Login
         public void MapEndpoint(IEndpointRouteBuilder app) =>
             app.MapPost("auth/login", HandleAsync)
                 .WithName(nameof(Login))
+                .AllowAnonymous()   // public: you can't be logged in before logging in
                 .WithTags("Auth")
                 .WithSummary("Log in")
                 .WithDescription("Checks email and password and returns a JWT access token. Demo: demo@dailytasks.local / Demo123!")

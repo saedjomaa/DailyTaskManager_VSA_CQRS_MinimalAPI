@@ -29,7 +29,7 @@ See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHI
 ## Part C — Authentication
 - [x] **14.** `Register` slice (`POST /api/auth/register` → 201, 409 `Auth.EmailTaken`, 400 validation) with **ASP.NET Core Identity** (user's choice): `ApplicationUser : IdentityUser<Guid>` with `FullName`, `AppDbContext : IdentityUserContext<ApplicationUser, Guid>`, default `AspNet*` table names (no roles), `UserManager` for hashing/password rules/unique email/lockout. `InitialCreate` migration recreated.
 - [x] **15.** `JwtOptions` (validated at startup; dev key in `appsettings.Development.json`) + `TokenService` (`JsonWebTokenHandler`, claims sub/email/name/jti, 60 min) + `Login` slice (same 401 for unknown email and wrong password; Identity lockout 5 → 5 min). Optional rate limiting **applied**: `auth` policy, 10 requests/minute per IP on login + register → 429.
-- [ ] **16.** Protect endpoints, `ICurrentUser`, `GetCurrentUser` slice; test with Scalar.
+- [x] **16.** JWT bearer authentication (`AddJwtAuthentication`), `/api` group protected by default (`RequireAuthorization`, public endpoints use `.AllowAnonymous()`), `UseStatusCodePages` for ProblemDetails on 401/404, `ICurrentUser`, `GetCurrentUser` slice (`GET /api/auth/me`), Bearer scheme in OpenAPI/Scalar (lock on protected operations).
 
 ## Part D — Feature slices
 - [ ] **17.** `CreateProject`

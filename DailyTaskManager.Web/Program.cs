@@ -27,6 +27,11 @@ builder.Services.AddOpenApi(options =>
         return Task.CompletedTask;
     });
 
+    // Tells OpenAPI/Scalar that the API uses "Authorization: Bearer {token}", so Scalar shows a field
+    // where you paste the token from /api/auth/login.
+    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+    options.AddOperationTransformer<BearerSecuritySchemeTransformer>();
+
     // Every slice has its own "Response"/"Command" type. Name schemas after their slice
     // ("GetServerTimeResponse"), otherwise they would all be called "Response" and clash.
     options.CreateSchemaReferenceId = type => type.Type.DeclaringType is { } slice
@@ -57,8 +62,9 @@ builder.Services.AddSingleton(TimeProvider.System);
 // keeps emails unique and locks accounts after too many failed logins.
 builder.Services.AddUserIdentity();
 
-// JWT settings ("Jwt" in appsettings) + TokenService, which creates the token returned by Login.
-builder.Services.AddJwtTokens();
+// JWTs: TokenService creates them at login, the JWT bearer handler checks them on every request,
+// ICurrentUser tells handlers who is calling. Settings: "Jwt" in appsettings.
+builder.Services.AddJwtAuthentication();
 
 // Limits login/register attempts per IP address (429 Too Many Requests).
 builder.Services.AddAuthRateLimiting();
@@ -81,8 +87,18 @@ app.UseSerilogRequestLogging();
 // Catches exceptions thrown by everything after it.
 app.UseExceptionHandler();
 
+// Error responses WITHOUT a body (e.g. 401 from authentication, 404 for an unknown route)
+// get a ProblemDetails body too, so the Vue app always receives the same error shape.
+app.UseStatusCodePages();
+
 // Applies the rate-limiting policies of the endpoints that ask for one (.RequireRateLimiting).
 app.UseRateLimiter();
+
+// Reads the "Authorization: Bearer ..." header and sets HttpContext.User (who is calling).
+app.UseAuthentication();
+
+// Refuses requests to endpoints that require a login when there is no valid user (401).
+app.UseAuthorization();
 
 // API documentation, only in Development:
 //   /openapi/v1.json → the OpenAPI document (JSON)
@@ -94,7 +110,9 @@ if (app.Environment.IsDevelopment())
     await app.Services.MigrateDatabaseAsync();
 
     app.MapOpenApi();
-    app.MapScalarApiReference(options => options.WithTitle("Daily Task Manager API"));
+    app.MapScalarApiReference(options => options
+        .WithTitle("Daily Task Manager API")
+        .AddPreferredSecuritySchemes(BearerSecuritySchemeTransformer.SchemeName));
 }
 
 app.MapGet("/", () => "Hello World!");

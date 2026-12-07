@@ -181,8 +181,12 @@ Style (same as the Carter template):
 - Every user-owned entity is filtered by the current user's id.
 
 ## Authentication
-- JWT bearer tokens. `/api/auth/register` and `/api/auth/login` are public; every other `/api` group calls
-  `.RequireAuthorization()`.
+- JWT bearer tokens (`AddJwtAuthentication()` in `Common/Auth`). **Secure by default:** `MapEndpoints()` puts
+  `.RequireAuthorization()` on the whole `/api` group; a public endpoint must opt out with `.AllowAnonymous()`
+  (login, register, server time). Forgetting it therefore closes an endpoint instead of opening it.
+- The bearer handler validates issuer, audience, signature (`SigningKey`) and lifetime (30 s clock skew) with the
+  same `JwtOptions` that `TokenService` uses; `MapInboundClaims = false` keeps the short claim names (`sub`, `email`, `name`).
+  Missing, expired or changed tokens → 401 ProblemDetails (`UseStatusCodePages`) with a `WWW-Authenticate: Bearer` header.
 - **ASP.NET Core Identity, core only** (`AddUserIdentity()` in `Common/Auth`): `AddIdentityCore<ApplicationUser>()` +
   `AddEntityFrameworkStores<AppDbContext>()`. No cookies, no Identity UI, no `MapIdentityApi`, **no roles**.
   Our own slices (`Register`, `Login`) call `UserManager<ApplicationUser>`; the API hands out **JWTs** (phase 15).
@@ -201,7 +205,10 @@ Style (same as the Carter template):
 - **Rate limiting** (`Common/RateLimiting`, built into ASP.NET Core): policy `auth` = 10 requests per minute per
   IP address on login and register; more → 429 ProblemDetails `RateLimit.Exceeded` with a `Retry-After` header.
   Lockout protects one account; rate limiting protects against one address trying many accounts.
-- `ICurrentUser` reads the user id from the token's claims.
+- `ICurrentUser` (scoped, via `IHttpContextAccessor`) gives handlers the user id from the token's `sub` claim. Handlers
+  never take a user id from the URL or body. `GET /api/auth/me` (`GetCurrentUser`) returns the logged-in user.
+- Scalar: `BearerSecuritySchemeTransformer` adds the Bearer scheme to the OpenAPI document and a lock to every
+  operation that needs a login; paste the `accessToken` from login into Scalar's auth field.
 - The SSE stream receives the token through the query string, because the browser's `EventSource` cannot send headers.
 
 ## Frontend (ClientApp)

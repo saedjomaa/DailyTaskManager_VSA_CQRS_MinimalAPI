@@ -58,6 +58,7 @@ public static class GetServerTime
         public void MapEndpoint(IEndpointRouteBuilder app) =>
             app.MapGet("server/time", HandleAsync)
                 .WithName(nameof(GetServerTime))
+                .AllowAnonymous()   // public: a harmless demo endpoint
                 .WithTags("Server")
                 // Documentation for OpenAPI/Scalar. HandleAsync returns IResult, which says nothing about
                 // the possible responses, so we describe them here.
