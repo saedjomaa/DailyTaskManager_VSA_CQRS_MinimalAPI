@@ -51,9 +51,20 @@ another user's project → 404 `Projects.NotFound`. Shared inside the feature: `
   - *Changed after phase 20, on request:* every slice split into **a folder with one file per part**, like the
     Carter template (`CreateProject/CreateProjectCommand.cs`, `...Validator.cs`, `...Handler.cs`, `...Response.cs`,
     `...Endpoint.cs`); errors moved to `AuthErrors`/`AdminErrors`/`ProjectErrors`. Behavior unchanged.
-- [ ] **21.** `CreateTask`, `UpdateTask`
-- [ ] **22.** `GetTasksByProject` (filter by status, priority, tag, due date)
-- [ ] **23.** `ChangeTaskStatus`, `DeleteTask`
+*Phases 21–23 were built together, on request.* A task belongs to whoever owns its project (an `EXISTS` on
+`Projects.OwnerId`); someone else's task → 404 `Tasks.NotFound`, someone else's project → 404 `Projects.NotFound`.
+Shared inside the feature: `TaskRules`, `TaskErrors`. Decided by the user: **enums as strings in JSON**
+(`JsonStringEnumConverter` in `Program.cs`: `"status": "InProgress"`).
+- [x] **21.** `CreateTask` (`POST /api/projects/{projectId}/tasks` → 201; priority defaults to Medium, status Todo,
+  `tagIds` must be the caller's own tags → else 400 on `tagIds`), `UpdateTask` (`PUT /api/tasks/{id}` → 204, replaces
+  all fields incl. tags; priority required).
+- [x] **22.** `GetTasksByProject` (`GET /api/projects/{projectId}/tasks`): filters status, priority, tagId,
+  dueFrom/dueTo, overdue, search; sort dueDate (default, no due date last), priority, createdAt, title (± desc);
+  paging; each task with `isOverdue`, tags, comment and attachment counts.
+- [x] **23.** `ChangeTaskStatus` (`PATCH /api/tasks/{id}/status`, Done sets `completedAtUtc`, leaving Done clears it),
+  `DeleteTask` (`ExecuteDeleteAsync`, cascades to comments/attachments/tag links).
+  - *Fixed during phase 23:* `GlobalExceptionHandler` answers **400** (not 500) to `BadHttpRequestException`
+    (unknown enum name in the query string, broken JSON body).
 - [ ] **24.** Tags: `CreateTag`, `DeleteTag`, `GetTags`
 - [ ] **25.** Comments: `AddComment`, `DeleteComment`, `GetComments`
 - [ ] **26.** Attachments: `UploadAttachment`, `DownloadAttachment`, `GetAttachments`

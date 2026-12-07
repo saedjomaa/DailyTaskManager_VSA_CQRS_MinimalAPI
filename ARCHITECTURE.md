@@ -45,6 +45,7 @@ VUE_VSA_CQRS_MinimalAPI/
 │   │   ├── Projects/        CreateProject, UpdateProject, DeleteProject, ArchiveProject, RestoreProject,
 │   │   │                    GetProjects, GetProjectById (+ ProjectRules, ProjectErrors shared inside the feature)
 │   │   ├── Tasks/           CreateTask, UpdateTask, DeleteTask, ChangeTaskStatus, GetTasksByProject
+│   │   │                    (+ TaskRules, TaskErrors shared inside the feature)
 │   │   ├── Tags/            CreateTag, DeleteTag, GetTags
 │   │   ├── Comments/        AddComment, DeleteComment, GetComments
 │   │   ├── Attachments/     UploadAttachment, DownloadAttachment, GetAttachments
@@ -249,7 +250,11 @@ The frontend mirrors the backend: it is organized **by feature** too.
 - All routes start with `/api`, grouped per feature (`/api/projects`, `/api/tasks`, ...).
   `MapEndpoints()` adds the `/api` prefix, so a slice maps `"projects"`, not `"/api/projects"`.
 - Every slice has a `<Slice>Endpoint : IEndpoint` class; `AddEndpoints()` finds them all by scanning.
-- JSON in camelCase.
+- JSON in camelCase. **Enums as strings** (`"status": "InProgress"`, `"priority": "High"`) via
+  `JsonStringEnumConverter` (`ConfigureHttpJsonOptions` in `Program.cs`). Query strings use the exact names
+  (`?status=InProgress`). A request that can't be read (unknown enum name, broken JSON) → 400 ProblemDetails.
+- Child resources: created and listed under their parent (`POST/GET /api/projects/{projectId}/tasks`), changed by
+  their own id (`PUT/DELETE /api/tasks/{id}`). `PATCH` changes one field (`PATCH /api/tasks/{id}/status`).
 - Dates/times are **UTC** and always end with `Z` (`"2026-12-07T22:19:56Z"`). SQLite forgets a `DateTime`'s
   Kind, so `AppDbContext.ConfigureConventions` applies `UtcDateTimeConverter` to every `DateTime`/`DateTime?`:
   values read back are marked UTC (no migration, the stored text is unchanged).

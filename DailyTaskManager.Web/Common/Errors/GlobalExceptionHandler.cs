@@ -19,6 +19,28 @@ internal sealed class GlobalExceptionHandler(
         Exception exception,
         CancellationToken cancellationToken)
     {
+        // The request could not even be READ: "?status=Blocked" is not a TaskItemStatus, or the JSON body is
+        // broken / has "priority": "Urgent". Minimal APIs throw BadHttpRequestException for this (in Development;
+        // in Production they answer 400 without a body). It is the client's mistake, not a bug → 400, not 500.
+        if (exception is BadHttpRequestException badRequest)
+        {
+            logger.LogWarning("Bad request for {Method} {Path}: {Reason}",
+                httpContext.Request.Method, httpContext.Request.Path, badRequest.Message);
+
+            httpContext.Response.StatusCode = badRequest.StatusCode;
+            return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+            {
+                HttpContext = httpContext,
+                ProblemDetails = new ProblemDetails
+                {
+                    Status = badRequest.StatusCode,
+                    Title = "Bad request",
+                    // e.g. 'Failed to bind parameter "Nullable<TaskItemStatus> Status" from "Blocked".'
+                    Detail = badRequest.Message
+                }
+            });
+        }
+
         logger.LogError(exception, "Unhandled exception for {Method} {Path}",
             httpContext.Request.Method, httpContext.Request.Path);
 

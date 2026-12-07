@@ -50,6 +50,11 @@ builder.Services.AddHealthChecks();
 // EF Core + SQLite (connection string "Database" in appsettings.json).
 builder.Services.AddDatabase(builder.Configuration, builder.Environment);
 
+// JSON: enums as their names ("status": "InProgress"), not as numbers ("status": 1).
+// Clearer for the client, and stored numbers can change order without breaking the API.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+
 // The system clock, injected wherever the current time is needed (testable, unlike DateTime.Now).
 builder.Services.AddSingleton(TimeProvider.System);
 

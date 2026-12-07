@@ -46,6 +46,10 @@ and [PLAN.md](PLAN.md).
 - **Dates:** store and return UTC only (`...Utc` properties, `TimeProvider.GetUtcNow().UtcDateTime`); the
   `UtcDateTimeConverter` convention marks values read from SQLite as UTC. Calendar days use `DateOnly`.
 - **Ownership:** handlers filter user data by `OwnerId == currentUser.Id`; someone else's item is a 404, never a 403.
+  Items without an `OwnerId` (tasks) are owned through their parent:
+  `db.Projects.Any(project => project.Id == task.ProjectId && project.OwnerId == currentUser.Id)`.
+- **Enums** travel as strings in JSON (`JsonStringEnumConverter`); validate them with `IsInEnum()` (a number like
+  `7` still deserializes). Required enums in a body are nullable + `NotNull()`, so a missing value is a 400.
 - **Lists:** return `PagedResponse<T>` via `ToPagedResponseAsync()` (`Common/Paging`), always with a fixed order
   (add `ThenBy(Id)`); filters come from `[AsParameters] Query` and are validated (page ≥ 1, pageSize 1–50).
 - **Feature helpers:** code shared by slices of ONE feature (e.g. `ProjectRules`, `ProjectErrors`, `AuthErrors`) is `internal` and
