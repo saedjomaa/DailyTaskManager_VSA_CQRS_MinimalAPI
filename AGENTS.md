@@ -23,10 +23,12 @@ and [PLAN.md](PLAN.md).
 - **Structure:** flat solution. No `src/`, `tests/`, `backend/` or `frontend/` folders.
 - **Frontend inside the web project:** Vue lives in `DailyTaskManager.Web/ClientApp`. Never create a separate
   frontend project outside it (workplace rule).
-- **Vertical slices:** one use case = one file in `Features/<Area>/`, holding command/query, validator, handler,
-  response and endpoint. Slices never call each other.
+- **Vertical slices:** one use case = one folder `Features/<Area>/<Slice>/` with one file per part, same as the
+  user's Carter template: `<Slice>Command`/`<Slice>Query`, `...Validator`, `...Handler`, `<Slice>Response`,
+  `<Slice>Endpoint` (+ `<Slice>Request` when the body differs from the command). Namespace = folder.
+  Slices never call each other. See `Features/README.md`.
 - **CQRS:** use `ICommand`/`IQuery` and their handlers in `Common/Cqrs`. Endpoints get the handler **injected
-  directly** (e.g. `ICommandHandler<CreateProject.Command, Guid> handler`). **No dispatcher, no MediatR.**
+  directly** (e.g. `ICommandHandler<CreateProjectCommand, CreateProjectResponse> handler`). **No dispatcher, no MediatR.**
 - **Decorators:** applied with our own `Decorate()` helper in `Common/Cqrs`. **Do not add Scrutor.**
 - **Errors:** return `Result<T>` for expected failures; don't throw exceptions for them.
 - **Logging:** inject `ILogger<T>` as usual; Serilog (configured in `appsettings.json`) writes to the console and
@@ -41,7 +43,14 @@ and [PLAN.md](PLAN.md).
 - **Admin endpoints** live in `Features/Admin/`, use routes `admin/...` and add
   `.RequireAuthorization(Policies.AdminOnly)`. Use the `Roles`/`Policies` constants, never role strings.
 - **Database:** SQLite + EF Core. Queries use `AsNoTracking()` and project to DTOs.
-- **Endpoints:** each slice has a nested `Endpoint : IEndpoint` class (own code, **no Carter**). Routes are written
+- **Dates:** store and return UTC only (`...Utc` properties, `TimeProvider.GetUtcNow().UtcDateTime`); the
+  `UtcDateTimeConverter` convention marks values read from SQLite as UTC. Calendar days use `DateOnly`.
+- **Ownership:** handlers filter user data by `OwnerId == currentUser.Id`; someone else's item is a 404, never a 403.
+- **Lists:** return `PagedResponse<T>` via `ToPagedResponseAsync()` (`Common/Paging`), always with a fixed order
+  (add `ThenBy(Id)`); filters come from `[AsParameters] Query` and are validated (page ≥ 1, pageSize 1–50).
+- **Feature helpers:** code shared by slices of ONE feature (e.g. `ProjectRules`, `ProjectErrors`, `AuthErrors`) is `internal` and
+  lives in that feature's folder; it holds rules/errors only, never a handler.
+- **Endpoints:** each slice has a `<Slice>Endpoint : IEndpoint` class (own code, **no Carter**), `.WithName("<Slice>")`. Routes are written
   without `/api` (`MapEndpoints()` adds it); every endpoint documents itself with `.WithSummary()`,
   `.Produces<T>()` and `.ProducesValidationProblem()` / `.ProducesProblem()` for Scalar; endpoints only call their injected handler and turn the `Result` into an HTTP response.
 - **Frontend:** Vue 3.5 Composition API with `<script setup lang="ts">`, Pinia, Vue Router, vue-i18n.

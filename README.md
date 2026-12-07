@@ -41,8 +41,8 @@ VUE_VSA_CQRS_MinimalAPI/
 │
 ├── DailyTaskManager.Web/            ← ONE project: the API + the Vue app
 │   ├── Program.cs                   ← app startup
-│   ├── Features/                    ← vertical slices, one file per use case
-│   │   ├── Projects/                   e.g. CreateProject.cs, GetProjects.cs
+│   ├── Features/                    ← vertical slices, one folder per use case
+│   │   ├── Projects/                   e.g. CreateProject/, GetProjects/
 │   │   └── Tasks/ · Tags/ · Comments/ · Attachments/ · Dashboard/ · Auth/ · Notifications/
 │   ├── Common/                      ← generic building blocks, no business logic
 │   │   ├── Results/                    Result<T>, Error, ToHttpResult()
@@ -63,7 +63,7 @@ VUE_VSA_CQRS_MinimalAPI/
 
 | Folder | Purpose | Rule |
 |---|---|---|
-| `Features/` | One file per use case: request, validator, handler, response and endpoint together | Slices never call each other |
+| `Features/` | One folder per use case, one file per part: request, validator, handler, response, endpoint | Slices never call each other |
 | `Common/` | Small generic pieces every slice uses | No business words ("Project", "Task") |
 | `Domain/` | The entities and their relations | No HTTP, no EF Core attributes |
 | `Infrastructure/` | Talks to the outside world: database, files, real-time | Knows nothing about slices |
@@ -84,23 +84,15 @@ HTTP request  →  Endpoint (Minimal API)
                                   failure → ProblemDetails 400 / 401 / 404 / 409
 ```
 
-### A slice in one file
+### A slice = a folder
 
-```csharp
-// Features/Projects/CreateProject.cs
-public static class CreateProject
-{
-    public sealed record Command(string Name, string? Description) : ICommand<Guid>;
-
-    public sealed class Validator : AbstractValidator<Command> { /* rules */ }
-
-    public sealed class Handler : ICommandHandler<Command, Guid>
-    {
-        public async Task<Result<Guid>> Handle(Command command, CancellationToken ct) { /* logic */ }
-    }
-
-    // + the endpoint that maps POST /api/projects and calls the handler
-}
+```
+Features/Projects/CreateProject/
+  CreateProjectCommand.cs            the request
+  CreateProjectCommandValidator.cs   the rules
+  CreateProjectCommandHandler.cs     the logic
+  CreateProjectResponse.cs           what the client gets back
+  CreateProjectEndpoint.cs           maps POST /api/projects and calls the handler
 ```
 
 ---

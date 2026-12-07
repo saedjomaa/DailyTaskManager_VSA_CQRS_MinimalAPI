@@ -31,15 +31,19 @@ VUE_VSA_CQRS_MinimalAPI/
 │   │   ├── Endpoints/       IEndpoint, AddEndpoints(), MapEndpoints() (own code, no Carter)
 │   │   ├── Errors/          GlobalExceptionHandler (unexpected exceptions → 500 ProblemDetails)
 │   │   ├── Results/         Result<T>, Error, ToHttpResult()
+│   │   ├── Paging/          PagedResponse<T>, ToPagedResponseAsync()
 │   │   └── Auth/            JwtOptions, TokenService, ICurrentUser
 │   ├── Domain/              ApplicationUser, Project, TaskItem, Tag, Comment, Attachment
 │   ├── Infrastructure/
 │   │   ├── Data/            AppDbContext, configurations, migrations, seed
 │   │   └── Notifications/   NotificationHub (SSE)
 │   ├── Features/
+│   │   │                    (one sub-folder per slice, e.g. Projects/CreateProject/, see Features/README.md)
 │   │   ├── Server/          GetServerTime (first, smallest slice)
-│   │   ├── Auth/            Register, Login, GetCurrentUser
-│   │   ├── Projects/        CreateProject, UpdateProject, DeleteProject, ArchiveProject, GetProjects, GetProjectById
+│   │   ├── Auth/            Register, Login, GetCurrentUser (+ AuthErrors)
+│   │   ├── Admin/           GetUsers, UnlockUser (+ AdminErrors)
+│   │   ├── Projects/        CreateProject, UpdateProject, DeleteProject, ArchiveProject, RestoreProject,
+│   │   │                    GetProjects, GetProjectById (+ ProjectRules, ProjectErrors shared inside the feature)
 │   │   ├── Tasks/           CreateTask, UpdateTask, DeleteTask, ChangeTaskStatus, GetTasksByProject
 │   │   ├── Tags/            CreateTag, DeleteTag, GetTags
 │   │   ├── Comments/        AddComment, DeleteComment, GetComments
@@ -53,25 +57,23 @@ VUE_VSA_CQRS_MinimalAPI/
 
 ## Vertical Slice Architecture
 
-Code is organized **by feature**, not by technical layer. Each use case is **one file** in `Features/<Area>/`.
+Code is organized **by feature**, not by technical layer. Each use case is **one folder** in `Features/<Area>/`,
+with **one file per part** (same layout as the Carter template):
 
-A slice file contains:
-
-```csharp
-// Features/Projects/CreateProject.cs
-public static class CreateProject
-{
-    public sealed record Command(string Name, string? Description) : ICommand<Response>;
-    public sealed record Response(Guid Id, string Name);
-
-    public sealed class Validator : AbstractValidator<Command> { ... }
-    public sealed class Handler : ICommandHandler<Command, Response> { ... }   // the business logic
-    public sealed class Endpoint : IEndpoint { ... }                            // maps POST /api/projects
-}
+```
+Features/Projects/CreateProject/
+  CreateProjectCommand.cs            public sealed record CreateProjectCommand(...) : ICommand<CreateProjectResponse>;
+  CreateProjectCommandValidator.cs   AbstractValidator<CreateProjectCommand>
+  CreateProjectCommandHandler.cs     ICommandHandler<CreateProjectCommand, CreateProjectResponse>   ← the business logic
+  CreateProjectResponse.cs           public sealed record CreateProjectResponse(...);
+  CreateProjectEndpoint.cs           IEndpoint, maps POST /api/projects
 ```
 
+Type names are unique (`CreateProjectResponse`, not `Response`), so OpenAPI schema names and log lines need no
+extra code. Namespace = folder (`DailyTaskManager.Web.Features.Projects.CreateProject`).
+
 ### Rules
-1. One use case = one file.
+1. One use case = one folder; one part (command, validator, handler, response, endpoint) = one file.
 2. Slices never call each other. Shared generic code goes to `Common/`, entities to `Domain/`.
 3. `Common/` contains no business words (no "Project", no "Task").
 4. Dependency direction: `Features → Common, Domain, Infrastructure`. Never the reverse.
@@ -100,7 +102,7 @@ HTTP request
 ```
 
 - **No dispatcher and no MediatR.** Each endpoint asks DI for its handler directly, e.g.
-  `ICommandHandler<CreateProject.Command, Guid> handler`. Handlers are found by **assembly scanning** in `AddCqrs()`.
+  `ICommandHandler<CreateProjectCommand, CreateProjectResponse> handler`. Handlers are found by **assembly scanning** in `AddCqrs()`.
 - Decorators wrap handlers to add cross-cutting behavior without touching the handlers. They are applied with our
   own small `Decorate()` helper (no Scrutor), so DI returns `Logging → Validation → Handler`.
 - `AddCqrs()` does it all: registers handlers, registers FluentValidation validators, then applies the decorators.
@@ -246,10 +248,19 @@ The frontend mirrors the backend: it is organized **by feature** too.
 ## API conventions
 - All routes start with `/api`, grouped per feature (`/api/projects`, `/api/tasks`, ...).
   `MapEndpoints()` adds the `/api` prefix, so a slice maps `"projects"`, not `"/api/projects"`.
-- Every slice has a nested `Endpoint : IEndpoint` class; `AddEndpoints()` finds them all by scanning.
+- Every slice has a `<Slice>Endpoint : IEndpoint` class; `AddEndpoints()` finds them all by scanning.
 - JSON in camelCase.
+- Dates/times are **UTC** and always end with `Z` (`"2026-12-07T22:19:56Z"`). SQLite forgets a `DateTime`'s
+  Kind, so `AppDbContext.ConfigureConventions` applies `UtcDateTimeConverter` to every `DateTime`/`DateTime?`:
+  values read back are marked UTC (no migration, the stored text is unchanged).
 - Status codes: `200 OK`, `201 Created` (+ `Location`), `204 No Content`, `400`, `401`, `404`, `409`.
-- Lists return `{ items, page, pageSize, totalCount }`.
+- Lists return `{ items, page, pageSize, totalCount }` — `PagedResponse<T>` + `ToPagedResponseAsync()` in
+  `Common/Paging` (page starts at 1, default pageSize 10, maximum 50). Query-string filters are read with
+  `[AsParameters] Query`; sort values are a fixed list, `-` in front = descending (`?sort=-createdAt`).
+- **Ownership:** every query/command on user data filters by `OwnerId == currentUser.Id`. Another user's
+  item answers **404**, not 403, so a stranger can't even learn that the id exists.
+- Actions that are not "new field values" are `POST` sub-routes: `POST /api/projects/{id}/archive`, `/restore`.
+- `DELETE /api/projects/{id}` deletes for good with `ExecuteDeleteAsync`; the database cascades to the tasks.
 
 ## Logging (Serilog)
 - Code logs through the standard `ILogger<T>`; **Serilog** (`AddSerilog()` in `Program.cs`) decides where logs go.

@@ -38,10 +38,19 @@ Numbered 16a–16c so the later phase numbers stay the same.
 - [x] **16c.** `UnlockUser` slice (`POST /api/admin/users/{id}/unlock`): clears the Identity lockout of a user. Done: `SetLockoutEndDateAsync(null)` + `ResetAccessFailedCountAsync`, 204 (idempotent), 404 `Admin.UserNotFound`, `{id:guid}` route constraint.
 
 ## Part D — Feature slices
-- [ ] **17.** `CreateProject`
-- [ ] **18.** `GetProjects` (search, sort, paging)
-- [ ] **19.** `GetProjectById`, `UpdateProject`
-- [ ] **20.** `DeleteProject`, `ArchiveProject`
+*Phases 17–20 were built together, on request.* All project slices filter by the owner (`ICurrentUser`);
+another user's project → 404 `Projects.NotFound`. Shared inside the feature: `ProjectRules` (validation) and `ProjectErrors`.
+- [x] **17.** `CreateProject` (`POST /api/projects` → 201 + `Location`; color optional, `#rrggbb`, default `#3b82f6`).
+- [x] **18.** `GetProjects` (search, sort, paging): `GET /api/projects?search=&sort=&includeArchived=&page=&pageSize=`,
+  `[AsParameters]`, `PagedResponse<T>` in `Common/Paging`, `taskCount` per project; archived hidden by default.
+- [x] **19.** `GetProjectById` (task + done counts), `UpdateProject` (`PUT`, body `Request` + route id → `Command`, 204).
+- [x] **20.** `DeleteProject` (`ExecuteDeleteAsync`, cascade to tasks, 204), `ArchiveProject` + `RestoreProject`
+  (`POST .../archive`, `.../restore`, 204, idempotent).
+  - *Added after phase 20, on request:* `UtcDateTimeConverter` for every `DateTime` (`ConfigureConventions`), so
+    dates read from SQLite come out as UTC and the JSON ends with `Z`.
+  - *Changed after phase 20, on request:* every slice split into **a folder with one file per part**, like the
+    Carter template (`CreateProject/CreateProjectCommand.cs`, `...Validator.cs`, `...Handler.cs`, `...Response.cs`,
+    `...Endpoint.cs`); errors moved to `AuthErrors`/`AdminErrors`/`ProjectErrors`. Behavior unchanged.
 - [ ] **21.** `CreateTask`, `UpdateTask`
 - [ ] **22.** `GetTasksByProject` (filter by status, priority, tag, due date)
 - [ ] **23.** `ChangeTaskStatus`, `DeleteTask`

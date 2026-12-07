@@ -66,7 +66,6 @@ public static class LoggingDecorator
         return result;
     }
 
-    // "GetServerTime.Query" instead of "DailyTaskManager.Web.Features.Server.GetServerTime+Query".
-    private static string RequestName<TRequest>() =>
-        typeof(TRequest).DeclaringType is { } slice ? $"{slice.Name}.{typeof(TRequest).Name}" : typeof(TRequest).Name;
+    // "GetServerTimeQuery" instead of the full name "DailyTaskManager.Web.Features.Server.GetServerTime.GetServerTimeQuery".
+    private static string RequestName<TRequest>() => typeof(TRequest).Name;
 }

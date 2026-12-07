@@ -31,12 +31,7 @@ builder.Services.AddOpenApi(options =>
     // where you paste the token from /api/auth/login.
     options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
     options.AddOperationTransformer<BearerSecuritySchemeTransformer>();
-
-    // Every slice has its own "Response"/"Command" type. Name schemas after their slice
-    // ("GetServerTimeResponse"), otherwise they would all be called "Response" and clash.
-    options.CreateSchemaReferenceId = type => type.Type.DeclaringType is { } slice
-        ? $"{slice.Name}{type.Type.Name}"
-        : OpenApiOptions.CreateDefaultSchemaReferenceId(type);
+    // (Schema names: every type already has a unique name, e.g. "GetServerTimeResponse", so the defaults are fine.)
 });
 
 // Gives every error response the standard ProblemDetails shape,
