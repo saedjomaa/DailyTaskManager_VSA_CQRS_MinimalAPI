@@ -49,12 +49,19 @@ public static class JwtServiceCollectionExtensions
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
                     ValidateLifetime = true,
                     ClockSkew = TimeSpan.FromSeconds(30),   // small tolerance for clocks that differ a little
-                    NameClaimType = JwtRegisteredClaimNames.Name   // User.Identity.Name = the "name" claim
+                    NameClaimType = JwtRegisteredClaimNames.Name,  // User.Identity.Name = the "name" claim
+                    RoleClaimType = TokenService.RoleClaimType     // User.IsInRole("Admin") reads the "role" claims
                 };
             });
 
-        // Authorization = "are you ALLOWED?". Here: being logged in is enough (RequireAuthorization()).
-        services.AddAuthorization();
+        // Authorization = "are you ALLOWED?".
+        // The policies are only DEFINED here. Endpoints USE them:
+        //   - the /api group:   .RequireAuthorization()                    → logged in
+        //   - admin endpoints:  .RequireAuthorization(Policies.AdminOnly)  → logged in + Admin role
+        services.AddAuthorizationBuilder()
+            .AddPolicy(Policies.AdminOnly, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireRole(Roles.Admin));
 
         // Who is calling the current request, for handlers.
         services.AddHttpContextAccessor();

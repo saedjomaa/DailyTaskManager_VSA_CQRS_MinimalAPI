@@ -38,6 +38,8 @@ and [PLAN.md](PLAN.md).
 - **Auth endpoints** (login, register) use `.RequireRateLimiting(RateLimitingExtensions.AuthPolicy)`.
 - **Protected by default:** every `/api` endpoint requires a login; only public ones add `.AllowAnonymous()`.
   Handlers get the user from `ICurrentUser`, never from the request.
+- **Admin endpoints** live in `Features/Admin/`, use routes `admin/...` and add
+  `.RequireAuthorization(Policies.AdminOnly)`. Use the `Roles`/`Policies` constants, never role strings.
 - **Database:** SQLite + EF Core. Queries use `AsNoTracking()` and project to DTOs.
 - **Endpoints:** each slice has a nested `Endpoint : IEndpoint` class (own code, **no Carter**). Routes are written
   without `/api` (`MapEndpoints()` adds it); every endpoint documents itself with `.WithSummary()`,

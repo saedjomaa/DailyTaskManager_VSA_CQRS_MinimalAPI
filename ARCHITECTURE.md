@@ -216,7 +216,12 @@ Style (same as the Carter template):
   `.AddRoles<IdentityRole<Guid>>()`. One role, `Roles.Admin` (`Common/Auth/Roles.cs`). At login the user's roles are
   read once (`GetRolesAsync`) and written into the JWT as `role` claims (one per role); later requests trust the
   signed token, so a role change takes effect at the next login. Login and `/api/auth/me` also return `roles` for the UI.
-- **Admin endpoints (planned, 16b–16c):** an `/api/admin` group with `RequireRole("Admin")`. Logged in without the role → 403.
+- **Admin endpoints (16b):** named policy `Policies.AdminOnly` (`RequireAuthenticatedUser` + `RequireRole(Roles.Admin)`),
+  registered in `AddJwtAuthentication()`. Each admin slice (`Features/Admin/`, routes `admin/...`) adds
+  `.RequireAuthorization(Policies.AdminOnly)` on top of the group's "logged in". The bearer handler's
+  `RoleClaimType = "role"` makes `IsInRole` read the token's `role` claims.
+  **401** = no valid token (who are you?) · **403** = valid token, missing role (not allowed).
+  `GET /api/admin/users` lists accounts only (name, email, created, locked until, roles), never their data.
 - The SSE stream receives the token through the query string, because the browser's `EventSource` cannot send headers.
 
 ## Frontend (ClientApp)

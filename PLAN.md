@@ -34,7 +34,7 @@ See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHI
 ### Admin role (added after phase 16, on request)
 Numbered 16a–16c so the later phase numbers stay the same.
 - [x] **16a.** Roles in Identity: `AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>` (adds `AspNetRoles`, `AspNetUserRoles`, `AspNetRoleClaims`), `.AddRoles<IdentityRole<Guid>>()`, new migration `AddRoles`; seed the `Admin` role + an admin user (`admin@dailytasks.local`); `TokenService` puts the user's roles in the token (`role` claim). *Concept: roles as claims.* Done: `Roles.Admin` constant, seeder split into independent parts (admin added to the existing database), roles also returned by login (`user.roles`) and `/api/auth/me`.
-- [ ] **16b.** Admin policy (`RequireRole("Admin")`) on an `/api/admin` route group + `GetUsers` slice (`GET /api/admin/users`: name, email, created, locked?). Normal user → **403 Forbidden**, no token → 401. *Concept: authentication (401) vs authorization (403).*
+- [x] **16b.** Admin policy (`RequireRole("Admin")`) on an `/api/admin` route group + `GetUsers` slice (`GET /api/admin/users`: name, email, created, locked?). Normal user → **403 Forbidden**, no token → 401. *Concept: authentication (401) vs authorization (403).* Done as a named policy `Policies.AdminOnly` that each admin endpoint requests with `.RequireAuthorization(Policies.AdminOnly)` (routes start with `admin/`); bearer `RoleClaimType = "role"`.
 - [ ] **16c.** `UnlockUser` slice (`POST /api/admin/users/{id}/unlock`): clears the Identity lockout of a user.
 
 ## Part D — Feature slices
