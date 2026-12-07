@@ -222,6 +222,8 @@ Style (same as the Carter template):
   `RoleClaimType = "role"` makes `IsInRole` read the token's `role` claims.
   **401** = no valid token (who are you?) · **403** = valid token, missing role (not allowed).
   `GET /api/admin/users` lists accounts only (name, email, created, locked until, roles), never their data.
+  `POST /api/admin/users/{id}/unlock` (16c) ends a lockout through `UserManager` (`SetLockoutEndDateAsync(null)` +
+  `ResetAccessFailedCountAsync`) → 204, also when the user wasn't locked; unknown id → 404.
 - The SSE stream receives the token through the query string, because the browser's `EventSource` cannot send headers.
 
 ## Frontend (ClientApp)
