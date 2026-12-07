@@ -1,4 +1,4 @@
-# Daily Task Manager — Build Plan (50 phases)
+# Daily Task Manager — Build Plan (50 phases + 4 added: 16a–16c, 48a)
 
 We build **one phase at a time**. Each phase: explain the concept → write a little code → run and verify → summarize.
 Tick a box when the phase is done.
@@ -30,6 +30,12 @@ See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHI
 - [x] **14.** `Register` slice (`POST /api/auth/register` → 201, 409 `Auth.EmailTaken`, 400 validation) with **ASP.NET Core Identity** (user's choice): `ApplicationUser : IdentityUser<Guid>` with `FullName`, `AppDbContext : IdentityUserContext<ApplicationUser, Guid>`, default `AspNet*` table names (no roles), `UserManager` for hashing/password rules/unique email/lockout. `InitialCreate` migration recreated.
 - [x] **15.** `JwtOptions` (validated at startup; dev key in `appsettings.Development.json`) + `TokenService` (`JsonWebTokenHandler`, claims sub/email/name/jti, 60 min) + `Login` slice (same 401 for unknown email and wrong password; Identity lockout 5 → 5 min). Optional rate limiting **applied**: `auth` policy, 10 requests/minute per IP on login + register → 429.
 - [x] **16.** JWT bearer authentication (`AddJwtAuthentication`), `/api` group protected by default (`RequireAuthorization`, public endpoints use `.AllowAnonymous()`), `UseStatusCodePages` for ProblemDetails on 401/404, `ICurrentUser`, `GetCurrentUser` slice (`GET /api/auth/me`), Bearer scheme in OpenAPI/Scalar (lock on protected operations).
+
+### Admin role (added after phase 16, on request)
+Numbered 16a–16c so the later phase numbers stay the same.
+- [x] **16a.** Roles in Identity: `AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>` (adds `AspNetRoles`, `AspNetUserRoles`, `AspNetRoleClaims`), `.AddRoles<IdentityRole<Guid>>()`, new migration `AddRoles`; seed the `Admin` role + an admin user (`admin@dailytasks.local`); `TokenService` puts the user's roles in the token (`role` claim). *Concept: roles as claims.* Done: `Roles.Admin` constant, seeder split into independent parts (admin added to the existing database), roles also returned by login (`user.roles`) and `/api/auth/me`.
+- [ ] **16b.** Admin policy (`RequireRole("Admin")`) on an `/api/admin` route group + `GetUsers` slice (`GET /api/admin/users`: name, email, created, locked?). Normal user → **403 Forbidden**, no token → 401. *Concept: authentication (401) vs authorization (403).*
+- [ ] **16c.** `UnlockUser` slice (`POST /api/admin/users/{id}/unlock`): clears the Identity lockout of a user.
 
 ## Part D — Feature slices
 - [ ] **17.** `CreateProject`
@@ -70,6 +76,7 @@ See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHI
 - [ ] **46.** Dashboard with `Suspense` + async components.
 - [ ] **47.** Live notifications with `useEventSource` + lifecycle hooks.
 - [ ] **48.** `ErrorBoundary` (`onErrorCaptured`), `provide/inject` theme, `useTemplateRef`/`defineExpose`, 404 page.
+- [ ] **48a.** Admin page (users list + unlock button): route with `meta: { role: 'Admin' }` checked by the router guard, admin link shown only to admins, "forbidden" page for 403.
 
 ## Part H — Finish
 - [ ] **49.** Lint, type-check and build cleanup.

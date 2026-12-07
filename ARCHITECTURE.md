@@ -158,7 +158,8 @@ Style (same as the Carter template):
 | Table | Notes |
 |---|---|
 | `AspNetUsers` | Identity's user table (default name kept) + `FullName`, `CreatedAtUtc`; unique `UserNameIndex`, `EmailIndex` |
-| `AspNetUserClaims` · `AspNetUserLogins` · `AspNetUserTokens` | Identity's other user tables (`AppDbContext : IdentityUserContext<ApplicationUser, Guid>`); unused for now |
+| `AspNetRoles` · `AspNetUserRoles` | roles (unique `RoleNameIndex`) and the user ↔ role join table, key (`UserId`, `RoleId`); added by migration `AddRoles` |
+| `AspNetUserClaims` · `AspNetRoleClaims` · `AspNetUserLogins` · `AspNetUserTokens` | Identity's other tables (`AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>`); unused for now |
 | `Projects` | FK `OwnerId` → AspNetUsers (cascade); `Project.Tasks` → Tasks (cascade) |
 | `Tasks` | enums stored as numbers; index (`ProjectId`, `Status`) for the Kanban board |
 | `TaskItemTags` | join table of the many-to-many, columns (`TaskItemId`, `TagId`), no C# class |
@@ -174,8 +175,10 @@ Style (same as the Carter template):
   EF Core calls right after migrating. It runs only when the database has no users, builds entities through their
   `Create()` methods (the demo user's Identity fields are filled by hand: the callback has no `UserManager`),
   and uses due dates relative to the local today (overdue, today, tomorrow, next week), so the demo never
-  goes stale. Not `HasData`: that would freeze ids and dates inside a migration. Demo login:
-  `demo@dailytasks.local` / `Demo123!`.
+  goes stale. Not `HasData`: that would freeze ids and dates inside a migration. The seeder has independent parts
+  (admin, demo user's data), each checking whether it already exists, so a part added later also reaches an
+  existing database. Logins: `demo@dailytasks.local` / `Demo123!` (normal user) and
+  `admin@dailytasks.local` / `Admin123!` (Admin role).
 - The database file (`dailytasks.db`, plus `-wal`/`-shm` while running) is created next to the project and is
   not source code: it can be deleted at any time and is rebuilt from the migrations on the next start.
 - Every user-owned entity is filtered by the current user's id.
@@ -209,6 +212,11 @@ Style (same as the Carter template):
   never take a user id from the URL or body. `GET /api/auth/me` (`GetCurrentUser`) returns the logged-in user.
 - Scalar: `BearerSecuritySchemeTransformer` adds the Bearer scheme to the OpenAPI document and a lock to every
   operation that needs a login; paste the `accessToken` from login into Scalar's auth field.
+- **Roles (16a):** `AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>` +
+  `.AddRoles<IdentityRole<Guid>>()`. One role, `Roles.Admin` (`Common/Auth/Roles.cs`). At login the user's roles are
+  read once (`GetRolesAsync`) and written into the JWT as `role` claims (one per role); later requests trust the
+  signed token, so a role change takes effect at the next login. Login and `/api/auth/me` also return `roles` for the UI.
+- **Admin endpoints (planned, 16b–16c):** an `/api/admin` group with `RequireRole("Admin")`. Logged in without the role → 403.
 - The SSE stream receives the token through the query string, because the browser's `EventSource` cannot send headers.
 
 ## Frontend (ClientApp)

@@ -1,4 +1,5 @@
 using DailyTaskManager.Web.Domain;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,14 +9,15 @@ namespace DailyTaskManager.Web.Infrastructure.Data;
 /// The only data-access type. Handlers use it directly (no repositories): each slice writes the query it needs.
 /// One DbSet = one table.
 ///
-/// Inherits from Identity's <see cref="IdentityUserContext{TUser, TKey}"/>: users only, NO roles. It adds the
-/// Users DbSet and Identity's user tables with their default names (AspNetUsers, AspNetUserClaims,
-/// AspNetUserLogins, AspNetUserTokens). Identity's UserManager reads and writes users through this same context.
+/// Inherits from Identity's <see cref="IdentityDbContext{TUser, TRole, TKey}"/>: users AND roles. It adds the
+/// Users, Roles and UserRoles DbSets and Identity's tables with their default names (AspNetUsers, AspNetRoles,
+/// AspNetUserRoles, AspNetUserClaims, AspNetRoleClaims, AspNetUserLogins, AspNetUserTokens).
+/// Identity's UserManager and RoleManager read and write through this same context.
 /// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : IdentityUserContext<ApplicationUser, Guid>(options)
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
-    // "Users" comes from the base class.
+    // "Users", "Roles" and "UserRoles" come from the base class.
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<Tag> Tags => Set<Tag>();

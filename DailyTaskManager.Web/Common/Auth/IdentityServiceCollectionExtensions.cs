@@ -1,5 +1,6 @@
 using DailyTaskManager.Web.Domain;
 using DailyTaskManager.Web.Infrastructure.Data;
+using Microsoft.AspNetCore.Identity;
 
 namespace DailyTaskManager.Web.Common.Auth;
 
@@ -7,7 +8,7 @@ public static class IdentityServiceCollectionExtensions
 {
     /// <summary>
     /// ASP.NET Core Identity, "core" version: UserManager (create users, hash and check passwords, lockout)
-    /// stored in AppDbContext. No cookies, no UI pages and no roles: the API will hand out JWTs (phase 15).
+    /// and RoleManager, stored in AppDbContext. No cookies and no UI pages: the API hands out JWTs.
     /// </summary>
     public static IServiceCollection AddUserIdentity(this IServiceCollection services)
     {
@@ -30,6 +31,9 @@ public static class IdentityServiceCollectionExtensions
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
                 options.Lockout.AllowedForNewUsers = true;
             })
+            // Roles (only "Admin" for now, see Roles.cs): adds RoleManager and lets UserManager
+            // answer GetRolesAsync / IsInRoleAsync / AddToRoleAsync.
+            .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>();
 
         return services;

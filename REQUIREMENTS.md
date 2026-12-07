@@ -15,7 +15,8 @@ Vue 3.5 frontend **inside the same project**. The frontend should exercise almos
 | Decorators | Validation + logging decorators, applied with our **own small `Decorate()` helper** — **no Scrutor** |
 | Database | SQLite + EF Core |
 | Logging | Serilog: Console + daily files in `logs/` (14 kept) + request logging, configured in `appsettings.json`; a correlation id per request (logs, `X-Correlation-Id` header, ProblemDetails) |
-| Authentication | ASP.NET Core Identity (core only: `UserManager`, no roles, no Identity UI/`MapIdentityApi`) + JWT; register/login are our own slices |
+| Authentication | ASP.NET Core Identity (core only: `UserManager`, no Identity UI/`MapIdentityApi`) + JWT; register/login are our own slices |
+| Roles | One `Admin` role (phases 16a–16c) for user management; roles travel in the JWT |
 | Frontend | Vue 3.5 + TypeScript + Vite + Vue Router + Pinia |
 | Languages | Arabic + English, with RTL/LTR switching (vue-i18n) |
 | Structure | Vue lives **inside** the web project (`DailyTaskManager.Web/ClientApp`) — workplace rule |
@@ -31,6 +32,11 @@ Vue 3.5 frontend **inside the same project**. The frontend should exercise almos
 - A user can log in and receives a JWT.
 - Every page except Login and Register requires a logged-in user.
 - A user only sees their own data.
+
+### Administration (Admin role)
+- One role, **Admin**, for managing user accounts (not their data). Normal users have no role.
+- An admin can list all users (name, email, registration date, locked or not) and unlock a locked account.
+- A logged-in user without the Admin role gets **403 Forbidden** on admin endpoints; the admin page is hidden from them.
 
 ### Projects
 - Create, edit, delete and archive a project (name, description, color).
@@ -75,6 +81,7 @@ Vue 3.5 frontend **inside the same project**. The frontend should exercise almos
 - The code is written to be **read and learned from**: small files, clear names, short comments where useful.
 
 ## Out of scope
-- Teams, sharing projects between users, roles and permissions.
+- Teams, sharing projects between users, roles other than Admin, fine-grained permissions; admins seeing or
+  editing other users' projects and tasks.
 - Email sending, password reset.
 - Cloud deployment.

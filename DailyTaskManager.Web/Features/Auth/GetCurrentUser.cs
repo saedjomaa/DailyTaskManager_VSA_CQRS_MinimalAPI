@@ -20,7 +20,7 @@ public static class GetCurrentUser
     // (No validator: there is nothing to validate.)
 
     // 2. The response.
-    public sealed record Response(Guid Id, string FullName, string Email, DateTime CreatedAtUtc);
+    public sealed record Response(Guid Id, string FullName, string Email, DateTime CreatedAtUtc, IReadOnlyList<string> Roles);
 
     // 3. The handler: a read, so AsNoTracking + Select straight into the response (only the needed columns).
     public sealed class Handler(AppDbContext db, ICurrentUser currentUser) : IQueryHandler<Query, Response>
@@ -33,7 +33,17 @@ public static class GetCurrentUser
             var response = await db.Users
                 .AsNoTracking()
                 .Where(user => user.Id == currentUser.Id)
-                .Select(user => new Response(user.Id, user.FullName, user.Email!, user.CreatedAtUtc))
+                .Select(user => new Response(
+                    user.Id,
+                    user.FullName,
+                    user.Email!,
+                    user.CreatedAtUtc,
+                    // The role names, through the join table AspNetUserRoles → AspNetRoles. EF Core turns this
+                    // into one SQL query together with the user.
+                    db.UserRoles
+                        .Where(userRole => userRole.UserId == user.Id)
+                        .Join(db.Roles, userRole => userRole.RoleId, role => role.Id, (_, role) => role.Name!)
+                        .ToList()))
                 .SingleOrDefaultAsync(cancellationToken);
 
             // A token can outlive its user (deleted account): the token is valid, the user is gone.

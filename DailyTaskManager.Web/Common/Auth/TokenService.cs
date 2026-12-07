@@ -21,12 +21,27 @@ public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider time
 {
     private readonly JwtOptions _options = options.Value;
 
-    public AccessToken CreateToken(ApplicationUser user)
+    /// <summary>Name of the claim that holds a role. One claim per role: a user with 2 roles has 2 "role" claims.</summary>
+    public const string RoleClaimType = "role";
+
+    public AccessToken CreateToken(ApplicationUser user, IEnumerable<string> roles)
     {
         var now = timeProvider.GetUtcNow();
         var expiresAt = now.AddMinutes(_options.ExpirationMinutes);
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.SigningKey));
+
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),          // the user id: the key claim
+            new(JwtRegisteredClaimNames.Email, user.Email!),
+            new(JwtRegisteredClaimNames.Name, user.FullName),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())    // unique id of this token
+        };
+
+        // Roles become claims too ("role": "Admin"). The signature protects them: a user can READ their token,
+        // but can't add "Admin" to it without breaking the signature.
+        claims.AddRange(roles.Select(role => new Claim(RoleClaimType, role)));
 
         var descriptor = new SecurityTokenDescriptor
         {
@@ -36,13 +51,7 @@ public sealed class TokenService(IOptions<JwtOptions> options, TimeProvider time
             NotBefore = now.UtcDateTime,
             Expires = expiresAt.UtcDateTime,
             SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256),
-            Subject = new ClaimsIdentity(
-            [
-                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),          // the user id: the key claim
-                new Claim(JwtRegisteredClaimNames.Email, user.Email!),
-                new Claim(JwtRegisteredClaimNames.Name, user.FullName),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())    // unique id of this token
-            ])
+            Subject = new ClaimsIdentity(claims)
         };
 
         return new AccessToken(new JsonWebTokenHandler().CreateToken(descriptor), expiresAt);

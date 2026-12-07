@@ -1,3 +1,4 @@
+using DailyTaskManager.Web.Common.Auth;
 using DailyTaskManager.Web.Domain;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -5,20 +6,60 @@ using Microsoft.EntityFrameworkCore;
 namespace DailyTaskManager.Web.Infrastructure.Data;
 
 /// <summary>
-/// Fills an EMPTY database with demo data, so the app has something to show right after the first run.
+/// Adds demo data so the app has something to show right after the first run.
 /// Called by EF Core after migrations (UseAsyncSeeding in AddDatabase), in Development only.
+/// It runs on EVERY start, so each part first checks whether it is already there (and then does nothing).
+/// Each part checks for itself, so a part added later (the admin, phase 16a) is also added to an existing database.
 ///
-/// Demo login (used from phase 15):  demo@dailytasks.local  /  Demo123!
+/// Logins:  demo@dailytasks.local / Demo123!  (normal user, owns the demo projects)
+///          admin@dailytasks.local / Admin123! (Admin role, phase 16a)
 /// </summary>
 public static class DemoDataSeeder
 {
     public const string DemoEmail = "demo@dailytasks.local";
     public const string DemoPassword = "Demo123!";
+    public const string AdminEmail = "admin@dailytasks.local";
+    public const string AdminPassword = "Admin123!";
 
     public static async Task SeedAsync(DbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
-        // Runs on every start, so it must do nothing when data is already there.
-        if (await db.Set<ApplicationUser>().AnyAsync(cancellationToken))
+        await SeedAdminAsync(db, timeProvider, cancellationToken);
+        await SeedDemoUserDataAsync(db, timeProvider, cancellationToken);
+    }
+
+    /// <summary>The "Admin" role and one admin user who has it.</summary>
+    private static async Task SeedAdminAsync(DbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
+    {
+        var normalizedRoleName = Roles.Admin.ToUpperInvariant();
+        if (await db.Set<IdentityRole<Guid>>().AnyAsync(role => role.NormalizedName == normalizedRoleName, cancellationToken))
+        {
+            return;
+        }
+
+        // A role is just a row in AspNetRoles. (RoleManager.CreateAsync would fill NormalizedName for us.)
+        var adminRole = new IdentityRole<Guid>(Roles.Admin)
+        {
+            Id = Guid.CreateVersion7(),
+            NormalizedName = normalizedRoleName
+        };
+
+        var admin = CreateUser("Site Admin", AdminEmail, AdminPassword, timeProvider.GetUtcNow().UtcDateTime.AddDays(-30));
+
+        db.Add(adminRole);
+        db.Add(admin);
+
+        // "admin has the Admin role" = one row in the join table AspNetUserRoles (UserId, RoleId).
+        // (UserManager.AddToRoleAsync would add it for us.)
+        db.Add(new IdentityUserRole<Guid> { UserId = admin.Id, RoleId = adminRole.Id });
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>The demo user with projects, tags, tasks and comments.</summary>
+    private static async Task SeedDemoUserDataAsync(DbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
+    {
+        var normalizedDemoEmail = DemoEmail.ToUpperInvariant();
+        if (await db.Set<ApplicationUser>().AnyAsync(user => user.NormalizedEmail == normalizedDemoEmail, cancellationToken))
         {
             return;
         }
@@ -28,15 +69,7 @@ public static class DemoDataSeeder
         // (at 02:00 in Riyadh it is already tomorrow, while UTC is still on yesterday).
         var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
 
-        // The user. The Register slice uses UserManager.CreateAsync, but EF Core's seeding callback only gives
-        // us the DbContext, so we fill the fields UserManager would fill ourselves:
-        var demo = ApplicationUser.Create("Demo User", DemoEmail, now.AddDays(-14));
-        demo.PasswordHash = new PasswordHasher<ApplicationUser>().HashPassword(demo, DemoPassword); // same hasher as Identity
-        demo.NormalizedUserName = demo.UserName!.ToUpperInvariant();                     // Identity looks users up
-        demo.NormalizedEmail = demo.Email!.ToUpperInvariant();                           // by these UPPERCASE copies
-        demo.SecurityStamp = Guid.NewGuid().ToString("N");                               // changes when credentials change
-        demo.LockoutEnabled = true;                                                      // allow lockout (phase 15)
-        demo.EmailConfirmed = true;
+        var demo = CreateUser("Demo User", DemoEmail, DemoPassword, now.AddDays(-14));
 
         // Tags.
         var urgent = Tag.Create(demo.Id, "urgent", "#ef4444");
@@ -91,5 +124,21 @@ public static class DemoDataSeeder
         db.AddRange(comments);
 
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// A user ready to log in. The Register slice uses UserManager.CreateAsync, but EF Core's seeding callback only
+    /// gives us the DbContext, so we fill the fields UserManager would fill ourselves.
+    /// </summary>
+    private static ApplicationUser CreateUser(string fullName, string email, string password, DateTime createdAtUtc)
+    {
+        var user = ApplicationUser.Create(fullName, email, createdAtUtc);
+        user.PasswordHash = new PasswordHasher<ApplicationUser>().HashPassword(user, password); // same hasher as Identity
+        user.NormalizedUserName = user.UserName!.ToUpperInvariant();                     // Identity looks users up
+        user.NormalizedEmail = user.Email!.ToUpperInvariant();                           // by these UPPERCASE copies
+        user.SecurityStamp = Guid.NewGuid().ToString("N");                               // changes when credentials change
+        user.LockoutEnabled = true;                                                      // allow lockout (phase 15)
+        user.EmailConfirmed = true;
+        return user;
     }
 }

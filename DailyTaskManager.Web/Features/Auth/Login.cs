@@ -31,7 +31,9 @@ public static class Login
     // 3. The response: the token, when it expires, and who logged in (so the UI can say "Hello, Sara").
     public sealed record Response(string AccessToken, DateTimeOffset ExpiresAtUtc, UserResponse User);
 
-    public sealed record UserResponse(Guid Id, string FullName, string Email);
+    // Roles: e.g. ["Admin"], or [] for a normal user. The UI uses it to show or hide the admin page;
+    // the API itself trusts only the roles inside the signed token.
+    public sealed record UserResponse(Guid Id, string FullName, string Email, IReadOnlyList<string> Roles);
 
     // 4. The handler.
     public sealed class Handler(UserManager<ApplicationUser> userManager, TokenService tokenService)
@@ -70,8 +72,12 @@ public static class Login
             // Right password: start counting failures from zero again.
             await userManager.ResetAccessFailedCountAsync(user);
 
-            var token = tokenService.CreateToken(user);
-            return new Response(token.Token, token.ExpiresAtUtc, new UserResponse(user.Id, user.FullName, user.Email!));
+            // The user's roles are read ONCE, here, and written into the token. Later requests read them from
+            // the token, without asking the database. (So a role change takes effect at the next login.)
+            var roles = (await userManager.GetRolesAsync(user)).ToList();
+
+            var token = tokenService.CreateToken(user, roles);
+            return new Response(token.Token, token.ExpiresAtUtc, new UserResponse(user.Id, user.FullName, user.Email!, roles));
         }
     }
 
