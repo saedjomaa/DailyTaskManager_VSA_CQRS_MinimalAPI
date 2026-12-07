@@ -19,7 +19,7 @@ See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHI
 - [x] **9.** OpenAPI (`/openapi/v1.json`) + Scalar UI (`/scalar`, Development only, opens on F5); schemas named per slice (`GetServerTimeResponse`). Optional health checks **applied**: `/health`.
 
 ## Part B — Data
-- [x] **10.** Domain entities (rich style, same as the Carter template) + enums `TaskItemStatus`, `TaskPriority`: `User`, `Project`, `TaskItem`, `Tag`, `Comment`, `Attachment`. *Concept: entities + relations.*
+- [x] **10.** Domain entities (rich style, same as the Carter template) + enums `TaskItemStatus`, `TaskPriority`: `ApplicationUser` (was `User`), `Project`, `TaskItem`, `Tag`, `Comment`, `Attachment`. *Concept: entities + relations.*
 - [x] **11.** `AppDbContext` + SQLite + entity configurations; add a database health check to `/health` (Unhealthy until the database is created in phase 12).
 - [x] **12.** First EF Core migration `InitialCreate` (`dotnet-ef` local tool) + `MigrateDatabaseAsync()` at startup in Development; `/health` is Healthy.
   - *Added after phase 12, on request:* **Serilog** (Console + daily files in `logs/`, 14 kept, request logging), same as the Carter template.
@@ -27,7 +27,7 @@ See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHI
 - [x] **13.** Seed demo data: `DemoDataSeeder` via `UseAsyncSeeding` (Development, empty database only) — demo user, 3 projects (1 archived), 3 tags, 6 tasks with due dates relative to today, 3 comments.
 
 ## Part C — Authentication
-- [ ] **14.** `Register` slice + `PasswordHasher`.
+- [x] **14.** `Register` slice (`POST /api/auth/register` → 201, 409 `Auth.EmailTaken`, 400 validation) with **ASP.NET Core Identity** (user's choice): `ApplicationUser : IdentityUser<Guid>` with `FullName`, `AppDbContext : IdentityUserContext<ApplicationUser, Guid>`, default `AspNet*` table names (no roles), `UserManager` for hashing/password rules/unique email/lockout. `InitialCreate` migration recreated.
 - [ ] **15.** JWT options + `TokenService` + `Login` slice.
 - [ ] **16.** Protect endpoints, `ICurrentUser`, `GetCurrentUser` slice; test with Scalar.
 

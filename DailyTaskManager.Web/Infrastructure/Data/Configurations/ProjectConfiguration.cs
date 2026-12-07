@@ -15,9 +15,9 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<Project>
         builder.Property(project => project.Description).HasMaxLength(Project.MaximumDescriptionLength);
         builder.Property(project => project.Color).IsRequired().HasMaxLength(ColorLength);
 
-        // User 1 ── * Project. Project has no "Owner" navigation, only the OwnerId foreign key.
+        // ApplicationUser 1 ── * Project. Project has no "Owner" navigation, only the OwnerId foreign key.
         // Cascade: deleting a user deletes their projects.
-        builder.HasOne<User>()
+        builder.HasOne<ApplicationUser>()
             .WithMany()
             .HasForeignKey(project => project.OwnerId)
             .OnDelete(DeleteBehavior.Cascade);

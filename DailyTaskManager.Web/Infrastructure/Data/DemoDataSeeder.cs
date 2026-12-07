@@ -18,19 +18,25 @@ public static class DemoDataSeeder
     public static async Task SeedAsync(DbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         // Runs on every start, so it must do nothing when data is already there.
-        if (await db.Set<User>().AnyAsync(cancellationToken))
+        if (await db.Set<ApplicationUser>().AnyAsync(cancellationToken))
         {
             return;
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var today = DateOnly.FromDateTime(now);
+        // Due dates are calendar days for the person using the app, so "today" is the LOCAL date
+        // (at 02:00 in Riyadh it is already tomorrow, while UTC is still on yesterday).
+        var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
 
-        // The user. The password is stored only as a hash. PasswordHasher is the same hasher ASP.NET Core
-        // Identity uses; the Register slice (phase 14) will use it too. Its default version ignores the user
-        // argument, so null is fine here (the user can't exist before its hash).
-        var passwordHash = new PasswordHasher<User>().HashPassword(null!, DemoPassword);
-        var demo = User.Create("Demo User", DemoEmail, passwordHash, now.AddDays(-14));
+        // The user. The Register slice uses UserManager.CreateAsync, but EF Core's seeding callback only gives
+        // us the DbContext, so we fill the fields UserManager would fill ourselves:
+        var demo = ApplicationUser.Create("Demo User", DemoEmail, now.AddDays(-14));
+        demo.PasswordHash = new PasswordHasher<ApplicationUser>().HashPassword(demo, DemoPassword); // same hasher as Identity
+        demo.NormalizedUserName = demo.UserName!.ToUpperInvariant();                     // Identity looks users up
+        demo.NormalizedEmail = demo.Email!.ToUpperInvariant();                           // by these UPPERCASE copies
+        demo.SecurityStamp = Guid.NewGuid().ToString("N");                               // changes when credentials change
+        demo.LockoutEnabled = true;                                                      // allow lockout (phase 15)
+        demo.EmailConfirmed = true;
 
         // Tags.
         var urgent = Tag.Create(demo.Id, "urgent", "#ef4444");

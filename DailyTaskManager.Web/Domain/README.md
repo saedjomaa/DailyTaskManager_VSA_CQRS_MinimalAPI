@@ -2,7 +2,7 @@
 
 The entities of the application: the "things" the app manages, and their relations.
 
-Planned: `User`, `Project`, `TaskItem`, `Tag`, `Comment`, `Attachment`.
+Planned: `ApplicationUser`, `Project`, `TaskItem`, `Tag`, `Comment`, `Attachment`.
 
 Rules:
 - Plain C# classes. No HTTP, no EF Core attributes, no references to `Features/`.

@@ -15,7 +15,7 @@ Vue 3.5 frontend **inside the same project**. The frontend should exercise almos
 | Decorators | Validation + logging decorators, applied with our **own small `Decorate()` helper** — **no Scrutor** |
 | Database | SQLite + EF Core |
 | Logging | Serilog: Console + daily files in `logs/` (14 kept) + request logging, configured in `appsettings.json`; a correlation id per request (logs, `X-Correlation-Id` header, ProblemDetails) |
-| Authentication | JWT (register, login, protected endpoints) |
+| Authentication | ASP.NET Core Identity (core only: `UserManager`, no roles, no Identity UI/`MapIdentityApi`) + JWT; register/login are our own slices |
 | Frontend | Vue 3.5 + TypeScript + Vite + Vue Router + Pinia |
 | Languages | Arabic + English, with RTL/LTR switching (vue-i18n) |
 | Structure | Vue lives **inside** the web project (`DailyTaskManager.Web/ClientApp`) — workplace rule |

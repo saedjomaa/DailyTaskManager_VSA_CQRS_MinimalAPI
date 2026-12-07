@@ -2,6 +2,7 @@ using DailyTaskManager.Web.Common.Cqrs;
 using DailyTaskManager.Web.Common.Diagnostics;
 using DailyTaskManager.Web.Common.Endpoints;
 using DailyTaskManager.Web.Common.Errors;
+using DailyTaskManager.Web.Common.Auth;
 using DailyTaskManager.Web.Infrastructure.Data;
 using Microsoft.AspNetCore.OpenApi;
 using Scalar.AspNetCore;
@@ -50,6 +51,10 @@ builder.Services.AddDatabase(builder.Configuration, builder.Environment);
 
 // The system clock, injected wherever the current time is needed (testable, unlike DateTime.Now).
 builder.Services.AddSingleton(TimeProvider.System);
+
+// ASP.NET Core Identity (users only): UserManager hashes passwords, enforces the password rules,
+// keeps emails unique and locks accounts after too many failed logins.
+builder.Services.AddUserIdentity();
 
 // Registers every command/query handler and validator, wrapped by the logging and validation decorators.
 builder.Services.AddCqrs(typeof(Program).Assembly);

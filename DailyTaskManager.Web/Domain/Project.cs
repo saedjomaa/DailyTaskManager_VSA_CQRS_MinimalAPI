@@ -13,7 +13,7 @@ public sealed class Project
 
     public Guid Id { get; private set; }
 
-    /// <summary>Foreign key: the user who owns the project (User 1 ── * Project).</summary>
+    /// <summary>Foreign key: the user who owns the project (ApplicationUser 1 ── * Project).</summary>
     public Guid OwnerId { get; private set; }
 
     public string Name { get; private set; } = null!;

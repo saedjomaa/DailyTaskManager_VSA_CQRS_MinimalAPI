@@ -10,7 +10,7 @@ public sealed class Tag
 
     public Guid Id { get; private set; }
 
-    /// <summary>Foreign key: the user who owns the tag (User 1 ── * Tag).</summary>
+    /// <summary>Foreign key: the user who owns the tag (ApplicationUser 1 ── * Tag).</summary>
     public Guid OwnerId { get; private set; }
 
     public string Name { get; private set; } = null!;

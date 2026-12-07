@@ -22,7 +22,7 @@ live notifications. The frontend is designed to use almost every Vue feature.
 | Errors | Result pattern → ProblemDetails (RFC 9457) |
 | Database | SQLite + EF Core |
 | Logging | Serilog (console + daily log files) |
-| Auth | JWT bearer tokens |
+| Auth | ASP.NET Core Identity (users) + JWT bearer tokens |
 | API docs | OpenAPI + Scalar UI |
 | Frontend | Vue 3.5 + TypeScript + Vite + Vue Router + Pinia |
 | Languages | Arabic + English with RTL/LTR switching (vue-i18n) |
@@ -50,7 +50,7 @@ VUE_VSA_CQRS_MinimalAPI/
 │   │   ├── Endpoints/                  endpoint auto-registration
 │   │   ├── Errors/ · Diagnostics/      global exception handler, correlation id
 │   │   └── Auth/                       JWT, current user
-│   ├── Domain/                      ← entities: User, Project, TaskItem, Tag, Comment, Attachment
+│   ├── Domain/                      ← entities: ApplicationUser, Project, TaskItem, Tag, Comment, Attachment
 │   ├── Infrastructure/              ← database (EF Core + SQLite), live notifications
 │   ├── ClientApp/                   ← the Vue 3.5 app (TypeScript, Vite)
 │   └── wwwroot/                     ← built Vue files, served by the API in production

@@ -14,8 +14,8 @@ internal sealed class TagConfiguration : IEntityTypeConfiguration<Tag>
         builder.Property(tag => tag.Name).IsRequired().HasMaxLength(Tag.MaximumNameLength);
         builder.Property(tag => tag.Color).IsRequired().HasMaxLength(ProjectConfiguration.ColorLength);
 
-        // User 1 ── * Tag. Deleting a user deletes their tags.
-        builder.HasOne<User>()
+        // ApplicationUser 1 ── * Tag. Deleting a user deletes their tags.
+        builder.HasOne<ApplicationUser>()
             .WithMany()
             .HasForeignKey(tag => tag.OwnerId)
             .OnDelete(DeleteBehavior.Cascade);

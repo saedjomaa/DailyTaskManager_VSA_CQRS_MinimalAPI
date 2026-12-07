@@ -15,12 +15,85 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206012533_InitialCreate";
+    public override string LastMigrationId => "20261207000945_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+
+        modelBuilder.Entity("DailyTaskManager.Web.Domain.ApplicationUser", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("AccessFailedCount")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("ConcurrencyStamp")
+                    .IsConcurrencyToken()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("EmailConfirmed")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("FullName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("LockoutEnabled")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTimeOffset?>("LockoutEnd")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("NormalizedEmail")
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("NormalizedUserName")
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("PasswordHash")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("PhoneNumber")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("PhoneNumberConfirmed")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("SecurityStamp")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("TwoFactorEnabled")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("UserName")
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedEmail")
+                    .HasDatabaseName("EmailIndex");
+
+                b.HasIndex("NormalizedUserName")
+                    .IsUnique()
+                    .HasDatabaseName("UserNameIndex");
+
+                b.ToTable("AspNetUsers");
+            });
 
         modelBuilder.Entity("DailyTaskManager.Web.Domain.Attachment", b =>
             {
@@ -194,35 +267,66 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Tasks");
             });
 
-        modelBuilder.Entity("DailyTaskManager.Web.Domain.User", b =>
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
             {
-                b.Property<Guid>("Id")
+                b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("ClaimType")
                     .HasColumnType("TEXT");
 
-                b.Property<DateTime>("CreatedAtUtc")
+                b.Property<string>("ClaimValue")
                     .HasColumnType("TEXT");
 
-                b.Property<string>("Email")
-                    .IsRequired()
-                    .HasMaxLength(256)
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("PasswordHash")
-                    .IsRequired()
+                b.Property<Guid>("UserId")
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
 
-                b.HasIndex("Email")
-                    .IsUnique();
+                b.HasIndex("UserId");
 
-                b.ToTable("Users");
+                b.ToTable("AspNetUserClaims");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
+            {
+                b.Property<string>("LoginProvider")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ProviderKey")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ProviderDisplayName")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("LoginProvider", "ProviderKey");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("AspNetUserLogins");
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LoginProvider")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Value")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("UserId", "LoginProvider", "Name");
+
+                b.ToTable("AspNetUserTokens");
             });
 
         modelBuilder.Entity("TaskItemTags", b =>
@@ -251,7 +355,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("DailyTaskManager.Web.Domain.Comment", b =>
             {
-                b.HasOne("DailyTaskManager.Web.Domain.User", null)
+                b.HasOne("DailyTaskManager.Web.Domain.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("AuthorId")
                     .OnDelete(DeleteBehavior.Restrict)
@@ -266,7 +370,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("DailyTaskManager.Web.Domain.Project", b =>
             {
-                b.HasOne("DailyTaskManager.Web.Domain.User", null)
+                b.HasOne("DailyTaskManager.Web.Domain.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("OwnerId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -275,7 +379,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("DailyTaskManager.Web.Domain.Tag", b =>
             {
-                b.HasOne("DailyTaskManager.Web.Domain.User", null)
+                b.HasOne("DailyTaskManager.Web.Domain.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("OwnerId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -287,6 +391,33 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("DailyTaskManager.Web.Domain.Project", null)
                     .WithMany("Tasks")
                     .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
+            {
+                b.HasOne("DailyTaskManager.Web.Domain.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
+            {
+                b.HasOne("DailyTaskManager.Web.Domain.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
+            {
+                b.HasOne("DailyTaskManager.Web.Domain.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

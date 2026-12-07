@@ -31,6 +31,8 @@ and [PLAN.md](PLAN.md).
 - **Errors:** return `Result<T>` for expected failures; don't throw exceptions for them.
 - **Logging:** inject `ILogger<T>` as usual; Serilog (configured in `appsettings.json`) writes to the console and
   `logs/`. Change sinks/levels in configuration, not in code.
+- **Users:** ASP.NET Core Identity core only. Create users and check passwords through `UserManager<ApplicationUser>`;
+  never hash or compare passwords by hand. No roles, no Identity UI, no `MapIdentityApi`.
 - **Database:** SQLite + EF Core. Queries use `AsNoTracking()` and project to DTOs.
 - **Endpoints:** each slice has a nested `Endpoint : IEndpoint` class (own code, **no Carter**). Routes are written
   without `/api` (`MapEndpoints()` adds it); every endpoint documents itself with `.WithSummary()`,

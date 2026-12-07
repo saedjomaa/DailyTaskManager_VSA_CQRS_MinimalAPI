@@ -32,7 +32,7 @@ VUE_VSA_CQRS_MinimalAPI/
 │   │   ├── Errors/          GlobalExceptionHandler (unexpected exceptions → 500 ProblemDetails)
 │   │   ├── Results/         Result<T>, Error, ToHttpResult()
 │   │   └── Auth/            JwtOptions, TokenService, ICurrentUser
-│   ├── Domain/              User, Project, TaskItem, Tag, Comment, Attachment
+│   ├── Domain/              ApplicationUser, Project, TaskItem, Tag, Comment, Attachment
 │   ├── Infrastructure/
 │   │   ├── Data/            AppDbContext, configurations, migrations, seed
 │   │   └── Notifications/   NotificationHub (SSE)
@@ -129,7 +129,7 @@ User 1 ──── * Project 1 ──── * TaskItem * ──── * Tag
 
 | Entity | Key fields | Behavior |
 |---|---|---|
-| `User` | Name, Email (normalized), PasswordHash | `Create`, `NormalizeEmail` |
+| `ApplicationUser` | `IdentityUser<Guid>` + FullName, CreatedAtUtc (UserName = Email, normalized) | `Create`, `NormalizeEmail` |
 | `Project` | OwnerId, Name, Description, Color, IsArchived | `Create`, `Update`, `Archive`, `Restore` |
 | `TaskItem` | ProjectId, Title, Status, Priority, DueDate, CompletedAtUtc | `Create`, `Update`, `ChangeStatus`, `SetTags`, `IsOverdue` |
 | `Tag` | OwnerId, Name, Color | `Create` |
@@ -157,12 +157,13 @@ Style (same as the Carter template):
 
 | Table | Notes |
 |---|---|
-| `Users` | unique index on `Email` |
-| `Projects` | FK `OwnerId` → Users (cascade); `Project.Tasks` → Tasks (cascade) |
+| `AspNetUsers` | Identity's user table (default name kept) + `FullName`, `CreatedAtUtc`; unique `UserNameIndex`, `EmailIndex` |
+| `AspNetUserClaims` · `AspNetUserLogins` · `AspNetUserTokens` | Identity's other user tables (`AppDbContext : IdentityUserContext<ApplicationUser, Guid>`); unused for now |
+| `Projects` | FK `OwnerId` → AspNetUsers (cascade); `Project.Tasks` → Tasks (cascade) |
 | `Tasks` | enums stored as numbers; index (`ProjectId`, `Status`) for the Kanban board |
 | `TaskItemTags` | join table of the many-to-many, columns (`TaskItemId`, `TagId`), no C# class |
-| `Tags` | FK `OwnerId` → Users (cascade); unique (`OwnerId`, `Name`) |
-| `Comments` | FK `TaskItemId` (cascade), FK `AuthorId` → Users (**restrict**); index (`TaskItemId`, `CreatedAtUtc`) |
+| `Tags` | FK `OwnerId` → AspNetUsers (cascade); unique (`OwnerId`, `Name`) |
+| `Comments` | FK `TaskItemId` (cascade), FK `AuthorId` → AspNetUsers (**restrict**); index (`TaskItemId`, `CreatedAtUtc`) |
 | `Attachments` | FK `TaskItemId` (cascade); unique `StoredFileName` |
 
 - `/health` includes a `database` check (`AddDbContextCheck<AppDbContext>`).
@@ -171,7 +172,8 @@ Style (same as the Carter template):
   in production they should be applied on purpose by a deployment step.
 - **Demo data** (`DemoDataSeeder`, Development only) is added with EF Core's `UseAsyncSeeding`/`UseSeeding`, which
   EF Core calls right after migrating. It runs only when the database has no users, builds entities through their
-  `Create()` methods, and uses due dates relative to today (overdue, today, tomorrow, next week), so the demo never
+  `Create()` methods (the demo user's Identity fields are filled by hand: the callback has no `UserManager`),
+  and uses due dates relative to the local today (overdue, today, tomorrow, next week), so the demo never
   goes stale. Not `HasData`: that would freeze ids and dates inside a migration. Demo login:
   `demo@dailytasks.local` / `Demo123!`.
 - The database file (`dailytasks.db`, plus `-wal`/`-shm` while running) is created next to the project and is
@@ -181,6 +183,15 @@ Style (same as the Carter template):
 ## Authentication
 - JWT bearer tokens. `/api/auth/register` and `/api/auth/login` are public; every other `/api` group calls
   `.RequireAuthorization()`.
+- **ASP.NET Core Identity, core only** (`AddUserIdentity()` in `Common/Auth`): `AddIdentityCore<ApplicationUser>()` +
+  `AddEntityFrameworkStores<AppDbContext>()`. No cookies, no Identity UI, no `MapIdentityApi`, **no roles**.
+  Our own slices (`Register`, `Login`) call `UserManager<ApplicationUser>`; the API hands out **JWTs** (phase 15).
+- `ApplicationUser : IdentityUser<Guid>` (the usual name for the app's Identity user) keeps our `Create()`, `FullName` and `CreatedAtUtc`; `UserName` = `Email` = the
+  lower-cased email. Inherited Identity properties have public setters (the trade-off of using Identity).
+- `UserManager` hashes passwords (PBKDF2 + random salt), enforces the password rules (8+ chars, a digit and a
+  lowercase letter), keeps emails unique and supports lockout (5 failed logins → 5 minutes). Never return the hash.
+- `Register` returns 201; 409 `Auth.EmailTaken` for an existing email (also when two requests race: the unique
+  `UserNameIndex` refuses the second); Identity's password messages become 400 validation errors on `password`.
 - `ICurrentUser` reads the user id from the token's claims.
 - The SSE stream receives the token through the query string, because the browser's `EventSource` cannot send headers.
 

@@ -12,7 +12,7 @@ public sealed class Comment
     /// <summary>Foreign key: the task the comment is on (TaskItem 1 ── * Comment).</summary>
     public Guid TaskItemId { get; private set; }
 
-    /// <summary>Foreign key: the user who wrote it (User 1 ── * Comment).</summary>
+    /// <summary>Foreign key: the user who wrote it (ApplicationUser 1 ── * Comment).</summary>
     public Guid AuthorId { get; private set; }
 
     public string Text { get; private set; } = null!;

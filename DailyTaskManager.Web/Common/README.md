@@ -8,6 +8,6 @@ Planned:
 - `Endpoints/`  — `IEndpoint` and automatic endpoint registration
 - `Errors/`     — `GlobalExceptionHandler` for unexpected exceptions (→ 500 ProblemDetails)
 - `Results/`    — `Result<T>` and `Error`, mapped to HTTP responses
-- `Auth/`       — JWT settings, token service, current user
+- `Auth/`       — `AddUserIdentity()` (ASP.NET Core Identity, users only); later: JWT settings, token service, current user
 
 Rule: if code mentions "Project" or "Task", it does not belong here.
