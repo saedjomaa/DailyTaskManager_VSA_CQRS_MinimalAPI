@@ -49,6 +49,7 @@ VUE_VSA_CQRS_MinimalAPI/
 │   │   ├── Cqrs/                       ICommand, IQuery, handlers, decorators, AddCqrs()
 │   │   ├── Endpoints/                  endpoint auto-registration
 │   │   ├── Errors/ · Diagnostics/      global exception handler, correlation id
+│   │   ├── RateLimiting/               login/register attempts per IP (429)
 │   │   └── Auth/                       JWT, current user
 │   ├── Domain/                      ← entities: ApplicationUser, Project, TaskItem, Tag, Comment, Attachment
 │   ├── Infrastructure/              ← database (EF Core + SQLite), live notifications

@@ -2,6 +2,7 @@ using DailyTaskManager.Web.Common.Cqrs;
 using DailyTaskManager.Web.Common.Diagnostics;
 using DailyTaskManager.Web.Common.Endpoints;
 using DailyTaskManager.Web.Common.Errors;
+using DailyTaskManager.Web.Common.RateLimiting;
 using DailyTaskManager.Web.Common.Auth;
 using DailyTaskManager.Web.Infrastructure.Data;
 using Microsoft.AspNetCore.OpenApi;
@@ -56,6 +57,12 @@ builder.Services.AddSingleton(TimeProvider.System);
 // keeps emails unique and locks accounts after too many failed logins.
 builder.Services.AddUserIdentity();
 
+// JWT settings ("Jwt" in appsettings) + TokenService, which creates the token returned by Login.
+builder.Services.AddJwtTokens();
+
+// Limits login/register attempts per IP address (429 Too Many Requests).
+builder.Services.AddAuthRateLimiting();
+
 // Registers every command/query handler and validator, wrapped by the logging and validation decorators.
 builder.Services.AddCqrs(typeof(Program).Assembly);
 
@@ -73,6 +80,9 @@ app.UseSerilogRequestLogging();
 
 // Catches exceptions thrown by everything after it.
 app.UseExceptionHandler();
+
+// Applies the rate-limiting policies of the endpoints that ask for one (.RequireRateLimiting).
+app.UseRateLimiter();
 
 // API documentation, only in Development:
 //   /openapi/v1.json → the OpenAPI document (JSON)

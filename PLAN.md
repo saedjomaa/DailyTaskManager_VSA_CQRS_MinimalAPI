@@ -28,7 +28,7 @@ See also: [README.md](README.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHI
 
 ## Part C — Authentication
 - [x] **14.** `Register` slice (`POST /api/auth/register` → 201, 409 `Auth.EmailTaken`, 400 validation) with **ASP.NET Core Identity** (user's choice): `ApplicationUser : IdentityUser<Guid>` with `FullName`, `AppDbContext : IdentityUserContext<ApplicationUser, Guid>`, default `AspNet*` table names (no roles), `UserManager` for hashing/password rules/unique email/lockout. `InitialCreate` migration recreated.
-- [ ] **15.** JWT options + `TokenService` + `Login` slice.
+- [x] **15.** `JwtOptions` (validated at startup; dev key in `appsettings.Development.json`) + `TokenService` (`JsonWebTokenHandler`, claims sub/email/name/jti, 60 min) + `Login` slice (same 401 for unknown email and wrong password; Identity lockout 5 → 5 min). Optional rate limiting **applied**: `auth` policy, 10 requests/minute per IP on login + register → 429.
 - [ ] **16.** Protect endpoints, `ICurrentUser`, `GetCurrentUser` slice; test with Scalar.
 
 ## Part D — Feature slices
@@ -88,4 +88,4 @@ you decide: apply it or skip it.
 | Reactivity | `toRefs` (33), `customRef` (40), `shallowRef` (42), `effectScope` (47), `nextTick` (38) |
 | CSS | scoped CSS (37), CSS Modules (39), `v-bind()` in CSS (41) |
 | Router | `onBeforeRouteLeave` (44) |
-| .NET | ~~health checks (9)~~ ✅ applied, rate limiting on login (15), HybridCache (27) |
+| .NET | ~~health checks (9)~~ ✅ applied, ~~rate limiting on login (15)~~ ✅ applied, HybridCache (27) |

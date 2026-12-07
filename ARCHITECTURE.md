@@ -192,6 +192,15 @@ Style (same as the Carter template):
   lowercase letter), keeps emails unique and supports lockout (5 failed logins → 5 minutes). Never return the hash.
 - `Register` returns 201; 409 `Auth.EmailTaken` for an existing email (also when two requests race: the unique
   `UserNameIndex` refuses the second); Identity's password messages become 400 validation errors on `password`.
+- `Login` (`POST /api/auth/login`) returns `{ accessToken, expiresAtUtc, user }`. Unknown email and wrong password give the
+  same 401 `Auth.InvalidCredentials` (no account guessing); every wrong password calls `AccessFailedAsync`, and a
+  locked account gets 401 `Auth.LockedOut` even with the right password.
+- `TokenService` (`Common/Auth`) signs a JWT with HMAC-SHA256: claims `sub` (user id), `email`, `name`, `jti`;
+  issuer/audience/lifetime from the `Jwt` settings (`JwtOptions`, validated at startup). The signing key is a
+  secret: only Development has one in `appsettings.Development.json`; elsewhere set `Jwt__SigningKey`.
+- **Rate limiting** (`Common/RateLimiting`, built into ASP.NET Core): policy `auth` = 10 requests per minute per
+  IP address on login and register; more → 429 ProblemDetails `RateLimit.Exceeded` with a `Retry-After` header.
+  Lockout protects one account; rate limiting protects against one address trying many accounts.
 - `ICurrentUser` reads the user id from the token's claims.
 - The SSE stream receives the token through the query string, because the browser's `EventSource` cannot send headers.
 

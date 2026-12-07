@@ -33,6 +33,9 @@ and [PLAN.md](PLAN.md).
   `logs/`. Change sinks/levels in configuration, not in code.
 - **Users:** ASP.NET Core Identity core only. Create users and check passwords through `UserManager<ApplicationUser>`;
   never hash or compare passwords by hand. No roles, no Identity UI, no `MapIdentityApi`.
+- **Secrets:** never put a real secret (e.g. `Jwt:SigningKey`) in `appsettings.json`. Development's key lives in
+  `appsettings.Development.json`; other environments use environment variables (`Jwt__SigningKey`).
+- **Auth endpoints** (login, register) use `.RequireRateLimiting(RateLimitingExtensions.AuthPolicy)`.
 - **Database:** SQLite + EF Core. Queries use `AsNoTracking()` and project to DTOs.
 - **Endpoints:** each slice has a nested `Endpoint : IEndpoint` class (own code, **no Carter**). Routes are written
   without `/api` (`MapEndpoints()` adds it); every endpoint documents itself with `.WithSummary()`,

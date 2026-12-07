@@ -1,5 +1,6 @@
 using DailyTaskManager.Web.Common.Cqrs;
 using DailyTaskManager.Web.Common.Endpoints;
+using DailyTaskManager.Web.Common.RateLimiting;
 using DailyTaskManager.Web.Common.Results;
 using DailyTaskManager.Web.Domain;
 using FluentValidation;
@@ -99,9 +100,12 @@ public static class Register
                 .WithTags("Auth")
                 .WithSummary("Register a new account")
                 .WithDescription("Creates a user. Password: at least 8 characters, with a lowercase letter and a digit.")
+                // Same limit as login: stops one address from creating accounts in bulk.
+                .RequireRateLimiting(RateLimitingExtensions.AuthPolicy)
                 .Produces<Response>(StatusCodes.Status201Created)
                 .ProducesValidationProblem()
-                .ProducesProblem(StatusCodes.Status409Conflict);
+                .ProducesProblem(StatusCodes.Status409Conflict)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         // [FromBody] is not needed: a record parameter of a POST is read from the JSON body automatically.
         private static async Task<IResult> HandleAsync(
