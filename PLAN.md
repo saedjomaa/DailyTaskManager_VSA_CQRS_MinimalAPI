@@ -69,7 +69,10 @@ Shared inside the feature: `TaskRules`, `TaskErrors`. Decided by the user: **enu
   color optional, default `#64748b`), `DeleteTag` (`DELETE /api/tags/{id}` → 204; the tag disappears from its tasks,
   the tasks stay), `GetTags` (`GET /api/tags`: all the caller's tags by name with `taskCount`, **no paging** — a short
   lookup list for the tag picker). Errors in `TagErrors`.
-- [ ] **25.** Comments: `AddComment`, `DeleteComment`, `GetComments`
+- [x] **25.** Comments: `AddComment` (`POST /api/tasks/{taskId}/comments` → 201; author = caller), `GetComments`
+  (`GET /api/tasks/{taskId}/comments`: paged, oldest first, author name via a JOIN with `AspNetUsers`, `canDelete`),
+  `DeleteComment` (`DELETE /api/comments/{id}` → 204; only the author, on a task of their project). Ownership goes two
+  levels up: comment → task → project → owner. Errors in `CommentErrors`.
 - [ ] **26.** Attachments: `UploadAttachment`, `DownloadAttachment`, `GetAttachments`
 - [ ] **27.** `GetDashboardStats`
 - [ ] **28.** `NotificationHub` + `StreamNotifications` (Server-Sent Events)

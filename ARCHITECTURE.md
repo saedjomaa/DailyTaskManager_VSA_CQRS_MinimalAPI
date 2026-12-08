@@ -47,7 +47,7 @@ VUE_VSA_CQRS_MinimalAPI/
 │   │   ├── Tasks/           CreateTask, UpdateTask, DeleteTask, ChangeTaskStatus, GetTasksByProject
 │   │   │                    (+ TaskRules, TaskErrors shared inside the feature)
 │   │   ├── Tags/            CreateTag, DeleteTag, GetTags (+ TagErrors)
-│   │   ├── Comments/        AddComment, DeleteComment, GetComments
+│   │   ├── Comments/        AddComment, DeleteComment, GetComments (+ CommentErrors)
 │   │   ├── Attachments/     UploadAttachment, DownloadAttachment, GetAttachments
 │   │   ├── Dashboard/       GetDashboardStats
 │   │   └── Notifications/   StreamNotifications
