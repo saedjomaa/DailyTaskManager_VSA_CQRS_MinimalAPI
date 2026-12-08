@@ -3,12 +3,16 @@ using DailyTaskManager.Web.Common.Cqrs;
 using DailyTaskManager.Web.Common.Results;
 using DailyTaskManager.Web.Domain;
 using DailyTaskManager.Web.Infrastructure.Data;
+using DailyTaskManager.Web.Infrastructure.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace DailyTaskManager.Web.Features.Tasks.CreateTask;
 
-public sealed class CreateTaskCommandHandler(AppDbContext db, ICurrentUser currentUser, TimeProvider timeProvider)
-    : ICommandHandler<CreateTaskCommand, CreateTaskResponse>
+public sealed class CreateTaskCommandHandler(
+    AppDbContext db,
+    NotificationHub notifications,
+    ICurrentUser currentUser,
+    TimeProvider timeProvider) : ICommandHandler<CreateTaskCommand, CreateTaskResponse>
 {
     public async Task<Result<CreateTaskResponse>> Handle(CreateTaskCommand command, CancellationToken cancellationToken)
     {
@@ -46,6 +50,15 @@ public sealed class CreateTaskCommandHandler(AppDbContext db, ICurrentUser curre
 
         db.Tasks.Add(task);
         await db.SaveChangesAsync(cancellationToken);
+
+        // Live notification to the user's other open tabs/devices, only after the save succeeded.
+        notifications.Publish(currentUser.Id, new Notification(
+            NotificationTypes.TaskCreated,
+            task.ProjectId,
+            task.Id,
+            task.Title,
+            "New task.",
+            task.CreatedAtUtc));
 
         return new CreateTaskResponse(
             task.Id,

@@ -51,6 +51,8 @@ and [PLAN.md](PLAN.md).
 - **Files:** read and write uploaded files only through `IFileStorage` (`Infrastructure/Storage`), using the
   entity's `StoredFileName`; never build a path from a user's file name. Commands carry a `Stream`, not `IFormFile`.
   Any handler that deletes rows owning attachments (task, project) must also delete their files, after the commit.
+- **Notifications:** publish with `NotificationHub.Publish(ownerId, new Notification(...))` only after the save
+  succeeded, to the data owner only; event names come from `NotificationTypes` (never change a published name).
 - **Caching:** only through `HybridCache`, and only where the user chose it (today: `GetDashboardStats`, 30 s).
   Cache keys always contain the user id, so one user never gets another user's data.
 - **Enums** travel as strings in JSON (`JsonStringEnumConverter`); validate them with `IsInEnum()` (a number like

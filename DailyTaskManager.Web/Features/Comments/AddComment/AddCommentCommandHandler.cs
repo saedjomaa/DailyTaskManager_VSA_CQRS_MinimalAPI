@@ -3,22 +3,28 @@ using DailyTaskManager.Web.Common.Cqrs;
 using DailyTaskManager.Web.Common.Results;
 using DailyTaskManager.Web.Domain;
 using DailyTaskManager.Web.Infrastructure.Data;
+using DailyTaskManager.Web.Infrastructure.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace DailyTaskManager.Web.Features.Comments.AddComment;
 
-public sealed class AddCommentCommandHandler(AppDbContext db, ICurrentUser currentUser, TimeProvider timeProvider)
-    : ICommandHandler<AddCommentCommand, AddCommentResponse>
+public sealed class AddCommentCommandHandler(
+    AppDbContext db,
+    NotificationHub notifications,
+    ICurrentUser currentUser,
+    TimeProvider timeProvider) : ICommandHandler<AddCommentCommand, AddCommentResponse>
 {
     public async Task<Result<AddCommentResponse>> Handle(AddCommentCommand command, CancellationToken cancellationToken)
     {
         // Two levels of ownership: comment → task → project → owner. The task must be in one of MY projects.
-        var taskIsMine = await db.Tasks.AnyAsync(
-            task => task.Id == command.TaskId &&
-                    db.Projects.Any(project => project.Id == task.ProjectId && project.OwnerId == currentUser.Id),
-            cancellationToken);
+        // Also read the task's project and title: the live notification needs them.
+        var task = await db.Tasks
+            .Where(task => task.Id == command.TaskId &&
+                           db.Projects.Any(project => project.Id == task.ProjectId && project.OwnerId == currentUser.Id))
+            .Select(task => new { task.ProjectId, task.Title })
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (!taskIsMine)
+        if (task is null)
         {
             return CommentErrors.TaskNotFound;
         }
@@ -37,6 +43,14 @@ public sealed class AddCommentCommandHandler(AppDbContext db, ICurrentUser curre
             .Where(user => user.Id == currentUser.Id)
             .Select(user => user.FullName)
             .SingleAsync(cancellationToken);
+
+        notifications.Publish(currentUser.Id, new Notification(
+            NotificationTypes.CommentAdded,
+            task.ProjectId,
+            comment.TaskItemId,
+            task.Title,
+            $"{authorName} commented.",
+            comment.CreatedAtUtc));
 
         return new AddCommentResponse(
             comment.Id,

@@ -5,6 +5,7 @@ using DailyTaskManager.Web.Common.Errors;
 using DailyTaskManager.Web.Common.RateLimiting;
 using DailyTaskManager.Web.Common.Auth;
 using DailyTaskManager.Web.Infrastructure.Data;
+using DailyTaskManager.Web.Infrastructure.Notifications;
 using DailyTaskManager.Web.Infrastructure.Storage;
 using Microsoft.AspNetCore.OpenApi;
 using Scalar.AspNetCore;
@@ -53,6 +54,9 @@ builder.Services.AddDatabase(builder.Configuration, builder.Environment);
 
 // Uploaded attachment files: a folder on disk ("FileStorage:RootPath" in appsettings.json).
 builder.Services.AddFileStorage();
+
+// Live notifications (Server-Sent Events): ONE hub for the whole app, it holds the open connections.
+builder.Services.AddSingleton<NotificationHub>();
 
 // HybridCache: an in-memory cache (and optionally a shared one such as Redis, not used here) with
 // "stampede protection": when many requests ask for the same missing key at once, only one computes it.

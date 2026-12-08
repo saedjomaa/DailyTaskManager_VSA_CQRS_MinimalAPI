@@ -2,6 +2,7 @@ using DailyTaskManager.Web.Common.Auth;
 using DailyTaskManager.Web.Common.Cqrs;
 using DailyTaskManager.Web.Common.Results;
 using DailyTaskManager.Web.Infrastructure.Data;
+using DailyTaskManager.Web.Infrastructure.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace DailyTaskManager.Web.Features.Tasks.ChangeTaskStatus;
@@ -10,8 +11,11 @@ namespace DailyTaskManager.Web.Features.Tasks.ChangeTaskStatus;
 /// Moves a task to another Kanban column. Its own slice (not part of UpdateTask) because it is the most
 /// frequent change — one drag &amp; drop — and it has its own rule: CompletedAtUtc follows the Done status.
 /// </summary>
-public sealed class ChangeTaskStatusCommandHandler(AppDbContext db, ICurrentUser currentUser, TimeProvider timeProvider)
-    : ICommandHandler<ChangeTaskStatusCommand>
+public sealed class ChangeTaskStatusCommandHandler(
+    AppDbContext db,
+    NotificationHub notifications,
+    ICurrentUser currentUser,
+    TimeProvider timeProvider) : ICommandHandler<ChangeTaskStatusCommand>
 {
     public async Task<Result> Handle(ChangeTaskStatusCommand command, CancellationToken cancellationToken)
     {
@@ -25,9 +29,24 @@ public sealed class ChangeTaskStatusCommandHandler(AppDbContext db, ICurrentUser
             return Result.Failure(TaskErrors.NotFound);
         }
 
+        var oldStatus = task.Status;
+        var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
+
         // The entity's rule: Done → CompletedAtUtc = now; leaving Done → null. Same status → nothing changes.
-        task.ChangeStatus(command.Status!.Value, timeProvider.GetUtcNow().UtcDateTime);
+        task.ChangeStatus(command.Status!.Value, nowUtc);
         await db.SaveChangesAsync(cancellationToken);
+
+        // Live notification, only AFTER the save succeeded and only if something really changed.
+        if (task.Status != oldStatus)
+        {
+            notifications.Publish(currentUser.Id, new Notification(
+                NotificationTypes.TaskStatusChanged,
+                task.ProjectId,
+                task.Id,
+                task.Title,
+                $"Moved from {oldStatus} to {task.Status}.",
+                nowUtc));
+        }
 
         return Result.Success();
     }

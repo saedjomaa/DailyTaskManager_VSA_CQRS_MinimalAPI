@@ -87,7 +87,12 @@ Shared inside the feature: `TaskRules`, `TaskErrors`. Decided by the user: **enu
   progress per active project. Aggregates in SQL (`GroupBy(_ => 1)` + conditional `Count`). Optional **HybridCache
   applied** (user's choice: short expiration only): package `Microsoft.Extensions.Caching.Hybrid`, `AddHybridCache()`,
   key `dashboard-stats:{userId}`, 30 seconds, no invalidation (`generatedAtUtc` shows the age).
-- [ ] **28.** `NotificationHub` + `StreamNotifications` (Server-Sent Events)
+- [x] **28.** `NotificationHub` + `StreamNotifications` (Server-Sent Events): `GET /api/notifications/stream`
+  (`TypedResults.ServerSentEvents`, async iterator). `Infrastructure/Notifications/NotificationHub` (singleton, one
+  bounded `Channel` per open connection, per user). Events: `connected`, `heartbeat` (every 25 s when quiet),
+  `task-created` (CreateTask), `task-status-changed` (ChangeTaskStatus, only on a real change), `comment-added`
+  (AddComment) — only to the owner's own connections, after the save. **Auth decided by the user: the normal
+  `Authorization: Bearer` header** — the Vue client (phase 47) reads the stream with `fetch`, not `EventSource`.
 
 ## Part E — Backend tests
 - [ ] **29.** `DailyTaskManager.Web.Tests` with xUnit + `WebApplicationFactory`; tests for auth and projects.
@@ -112,7 +117,8 @@ Shared inside the feature: `TaskRules`, `TaskErrors`. Decided by the user: **enu
 - [ ] **44.** Task details tabs with `KeepAlive`.
 - [ ] **45.** Comments + attachments (FormData upload).
 - [ ] **46.** Dashboard with `Suspense` + async components.
-- [ ] **47.** Live notifications with `useEventSource` + lifecycle hooks.
+- [ ] **47.** Live notifications with `useEventSource` + lifecycle hooks. *(Decided in phase 28: read the stream with
+  `fetch` + the bearer header, parse the `event:`/`data:` blocks and reconnect ourselves; no `EventSource`.)*
 - [ ] **48.** `ErrorBoundary` (`onErrorCaptured`), `provide/inject` theme, `useTemplateRef`/`defineExpose`, 404 page.
 - [ ] **48a.** Admin page (users list + unlock button): route with `meta: { role: 'Admin' }` checked by the router guard, admin link shown only to admins, "forbidden" page for 403.
 

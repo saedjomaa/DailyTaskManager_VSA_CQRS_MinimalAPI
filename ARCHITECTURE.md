@@ -261,6 +261,13 @@ The frontend mirrors the backend: it is organized **by feature** too.
   so an uploaded `.html`/`.svg` is downloaded, never shown on our site. Files live outside `wwwroot` (`App_Data/`,
   git-ignored). Deleting a task or project also deletes its attachment files: read the `StoredFileName`s in a
   transaction, `ExecuteDeleteAsync`, commit, then `IFileStorage.Delete` (the database cascade can't reach the disk).
+- **Live notifications (SSE):** `GET /api/notifications/stream` stays open and sends `event:`/`data:` blocks
+  (`TypedResults.ServerSentEvents` over an async iterator). Handlers call `NotificationHub.Publish(ownerId, ...)`
+  **after** `SaveChangesAsync`; the hub writes to a bounded `Channel` (100, drop oldest) of each open connection of
+  that user only. Events: `connected`, `heartbeat` (25 s), `task-created`, `task-status-changed`, `comment-added`;
+  data = `Notification` (type, projectId, taskId, taskTitle, message, occurredAtUtc). Auth = normal bearer header
+  (client uses `fetch`). Limits: in memory on one server (several servers would need e.g. Redis pub/sub), nothing is
+  stored for users who aren't connected.
 - **Caching:** `HybridCache` (`AddHybridCache()` in `Program.cs`, in-memory). Used only by `GetDashboardStats`:
   key `dashboard-stats:{userId}` (one entry per user), 30 seconds, no invalidation — the dashboard may be up to
   30 s behind; `generatedAtUtc` tells the client when the numbers were computed.
