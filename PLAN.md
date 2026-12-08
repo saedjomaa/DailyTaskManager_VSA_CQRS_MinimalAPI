@@ -65,7 +65,10 @@ Shared inside the feature: `TaskRules`, `TaskErrors`. Decided by the user: **enu
   `DeleteTask` (`ExecuteDeleteAsync`, cascades to comments/attachments/tag links).
   - *Fixed during phase 23:* `GlobalExceptionHandler` answers **400** (not 500) to `BadHttpRequestException`
     (unknown enum name in the query string, broken JSON body).
-- [ ] **24.** Tags: `CreateTag`, `DeleteTag`, `GetTags`
+- [x] **24.** Tags: `CreateTag` (`POST /api/tags` → 201; name unique per user ignoring case → 409 `Tags.NameTaken`;
+  color optional, default `#64748b`), `DeleteTag` (`DELETE /api/tags/{id}` → 204; the tag disappears from its tasks,
+  the tasks stay), `GetTags` (`GET /api/tags`: all the caller's tags by name with `taskCount`, **no paging** — a short
+  lookup list for the tag picker). Errors in `TagErrors`.
 - [ ] **25.** Comments: `AddComment`, `DeleteComment`, `GetComments`
 - [ ] **26.** Attachments: `UploadAttachment`, `DownloadAttachment`, `GetAttachments`
 - [ ] **27.** `GetDashboardStats`

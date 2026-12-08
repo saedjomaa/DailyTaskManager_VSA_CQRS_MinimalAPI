@@ -46,7 +46,7 @@ VUE_VSA_CQRS_MinimalAPI/
 │   │   │                    GetProjects, GetProjectById (+ ProjectRules, ProjectErrors shared inside the feature)
 │   │   ├── Tasks/           CreateTask, UpdateTask, DeleteTask, ChangeTaskStatus, GetTasksByProject
 │   │   │                    (+ TaskRules, TaskErrors shared inside the feature)
-│   │   ├── Tags/            CreateTag, DeleteTag, GetTags
+│   │   ├── Tags/            CreateTag, DeleteTag, GetTags (+ TagErrors)
 │   │   ├── Comments/        AddComment, DeleteComment, GetComments
 │   │   ├── Attachments/     UploadAttachment, DownloadAttachment, GetAttachments
 │   │   ├── Dashboard/       GetDashboardStats
@@ -259,7 +259,7 @@ The frontend mirrors the backend: it is organized **by feature** too.
   Kind, so `AppDbContext.ConfigureConventions` applies `UtcDateTimeConverter` to every `DateTime`/`DateTime?`:
   values read back are marked UTC (no migration, the stored text is unchanged).
 - Status codes: `200 OK`, `201 Created` (+ `Location`), `204 No Content`, `400`, `401`, `404`, `409`.
-- Lists return `{ items, page, pageSize, totalCount }` — `PagedResponse<T>` + `ToPagedResponseAsync()` in
+- Lists return `{ items, page, pageSize, totalCount }` (short lookup lists such as `GET /api/tags` return a plain array) — `PagedResponse<T>` + `ToPagedResponseAsync()` in
   `Common/Paging` (page starts at 1, default pageSize 10, maximum 50). Query-string filters are read with
   `[AsParameters] Query`; sort values are a fixed list, `-` in front = descending (`?sort=-createdAt`).
 - **Ownership:** every query/command on user data filters by `OwnerId == currentUser.Id`. Another user's

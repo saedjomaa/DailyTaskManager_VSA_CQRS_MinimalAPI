@@ -52,6 +52,7 @@ and [PLAN.md](PLAN.md).
   `7` still deserializes). Required enums in a body are nullable + `NotNull()`, so a missing value is a 400.
 - **Lists:** return `PagedResponse<T>` via `ToPagedResponseAsync()` (`Common/Paging`), always with a fixed order
   (add `ThenBy(Id)`); filters come from `[AsParameters] Query` and are validated (page ≥ 1, pageSize 1–50).
+  Exception: short per-user **lookup lists** (e.g. `GET /api/tags`) return the whole list, unpaged.
 - **Feature helpers:** code shared by slices of ONE feature (e.g. `ProjectRules`, `ProjectErrors`, `AuthErrors`) is `internal` and
   lives in that feature's folder; it holds rules/errors only, never a handler.
 - **Endpoints:** each slice has a `<Slice>Endpoint : IEndpoint` class (own code, **no Carter**), `.WithName("<Slice>")`. Routes are written
