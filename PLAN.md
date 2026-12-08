@@ -73,7 +73,15 @@ Shared inside the feature: `TaskRules`, `TaskErrors`. Decided by the user: **enu
   (`GET /api/tasks/{taskId}/comments`: paged, oldest first, author name via a JOIN with `AspNetUsers`, `canDelete`),
   `DeleteComment` (`DELETE /api/comments/{id}` → 204; only the author, on a task of their project). Ownership goes two
   levels up: comment → task → project → owner. Errors in `CommentErrors`.
-- [ ] **26.** Attachments: `UploadAttachment`, `DownloadAttachment`, `GetAttachments`
+- [x] **26.** Attachments: `UploadAttachment` (`POST /api/tasks/{taskId}/attachments`, multipart field `file`,
+  max 10 MB → 413, empty → 400, 201), `GetAttachments` (`GET /api/tasks/{taskId}/attachments`: paged, newest first,
+  `downloadUrl`), `DownloadAttachment` (`GET /api/attachments/{id}/download`: the file with
+  `Content-Disposition: attachment`; missing file → 404 `Attachments.FileMissing`). Files on disk through
+  `Infrastructure/Storage` (`IFileStorage`, `LocalFileStorage`, `FileStorage:RootPath` = `App_Data/attachments`,
+  git-ignored).
+  - *Fixed after phase 26, on request:* `DeleteTask` and `DeleteProject` also delete the attachment **files** on disk
+    (names read in a transaction before the `ExecuteDeleteAsync`, files deleted after the commit; a file that can't
+    be deleted is logged as a warning, not an error).
 - [ ] **27.** `GetDashboardStats`
 - [ ] **28.** `NotificationHub` + `StreamNotifications` (Server-Sent Events)
 

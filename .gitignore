@@ -367,3 +367,6 @@ FodyWeavers.xsd
 # SQLite temporary files (write-ahead log + shared memory), created while the app runs
 *.db-shm
 *.db-wal
+
+# Uploaded attachment files (FileStorage:RootPath): user data, like the database, never committed
+App_Data/

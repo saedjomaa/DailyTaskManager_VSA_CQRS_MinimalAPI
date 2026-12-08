@@ -36,6 +36,7 @@ VUE_VSA_CQRS_MinimalAPI/
 │   ├── Domain/              ApplicationUser, Project, TaskItem, Tag, Comment, Attachment
 │   ├── Infrastructure/
 │   │   ├── Data/            AppDbContext, configurations, migrations, seed
+│   │   ├── Storage/         IFileStorage + LocalFileStorage (attachment files on disk, "FileStorage:RootPath")
 │   │   └── Notifications/   NotificationHub (SSE)
 │   ├── Features/
 │   │   │                    (one sub-folder per slice, e.g. Projects/CreateProject/, see Features/README.md)
@@ -48,7 +49,7 @@ VUE_VSA_CQRS_MinimalAPI/
 │   │   │                    (+ TaskRules, TaskErrors shared inside the feature)
 │   │   ├── Tags/            CreateTag, DeleteTag, GetTags (+ TagErrors)
 │   │   ├── Comments/        AddComment, DeleteComment, GetComments (+ CommentErrors)
-│   │   ├── Attachments/     UploadAttachment, DownloadAttachment, GetAttachments
+│   │   ├── Attachments/     UploadAttachment, DownloadAttachment, GetAttachments (+ AttachmentErrors)
 │   │   ├── Dashboard/       GetDashboardStats
 │   │   └── Notifications/   StreamNotifications
 │   ├── ClientApp/           Vue 3.5 + TypeScript + Vite
@@ -253,6 +254,13 @@ The frontend mirrors the backend: it is organized **by feature** too.
 - JSON in camelCase. **Enums as strings** (`"status": "InProgress"`, `"priority": "High"`) via
   `JsonStringEnumConverter` (`ConfigureHttpJsonOptions` in `Program.cs`). Query strings use the exact names
   (`?status=InProgress`). A request that can't be read (unknown enum name, broken JSON) → 400 ProblemDetails.
+- **Files:** upload = `multipart/form-data`, field `file`, one file, max 10 MB (`RequestSizeLimit` → 413 early),
+  `.DisableAntiforgery()` (bearer tokens, no cookies). The file goes to `IFileStorage` under a Guid name
+  (`StoredFileName`), never the user's name; the row goes to the database (file first, row second, file deleted
+  again if the row fails). Download = `TypedResults.File(..., fileDownloadName)` → `Content-Disposition: attachment`,
+  so an uploaded `.html`/`.svg` is downloaded, never shown on our site. Files live outside `wwwroot` (`App_Data/`,
+  git-ignored). Deleting a task or project also deletes its attachment files: read the `StoredFileName`s in a
+  transaction, `ExecuteDeleteAsync`, commit, then `IFileStorage.Delete` (the database cascade can't reach the disk).
 - Child resources: created and listed under their parent (`POST/GET /api/projects/{projectId}/tasks`), changed by
   their own id (`PUT/DELETE /api/tasks/{id}`). `PATCH` changes one field (`PATCH /api/tasks/{id}/status`).
 - Dates/times are **UTC** and always end with `Z` (`"2026-12-07T22:19:56Z"`). SQLite forgets a `DateTime`'s

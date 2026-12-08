@@ -5,6 +5,7 @@ using DailyTaskManager.Web.Common.Errors;
 using DailyTaskManager.Web.Common.RateLimiting;
 using DailyTaskManager.Web.Common.Auth;
 using DailyTaskManager.Web.Infrastructure.Data;
+using DailyTaskManager.Web.Infrastructure.Storage;
 using Microsoft.AspNetCore.OpenApi;
 using Scalar.AspNetCore;
 using Serilog;
@@ -49,6 +50,9 @@ builder.Services.AddHealthChecks();
 
 // EF Core + SQLite (connection string "Database" in appsettings.json).
 builder.Services.AddDatabase(builder.Configuration, builder.Environment);
+
+// Uploaded attachment files: a folder on disk ("FileStorage:RootPath" in appsettings.json).
+builder.Services.AddFileStorage();
 
 // JSON: enums as their names ("status": "InProgress"), not as numbers ("status": 1).
 // Clearer for the client, and stored numbers can change order without breaking the API.

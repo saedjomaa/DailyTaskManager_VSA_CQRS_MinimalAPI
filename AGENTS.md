@@ -48,6 +48,9 @@ and [PLAN.md](PLAN.md).
 - **Ownership:** handlers filter user data by `OwnerId == currentUser.Id`; someone else's item is a 404, never a 403.
   Items without an `OwnerId` (tasks) are owned through their parent:
   `db.Projects.Any(project => project.Id == task.ProjectId && project.OwnerId == currentUser.Id)`.
+- **Files:** read and write uploaded files only through `IFileStorage` (`Infrastructure/Storage`), using the
+  entity's `StoredFileName`; never build a path from a user's file name. Commands carry a `Stream`, not `IFormFile`.
+  Any handler that deletes rows owning attachments (task, project) must also delete their files, after the commit.
 - **Enums** travel as strings in JSON (`JsonStringEnumConverter`); validate them with `IsInEnum()` (a number like
   `7` still deserializes). Required enums in a body are nullable + `NotNull()`, so a missing value is a 400.
 - **Lists:** return `PagedResponse<T>` via `ToPagedResponseAsync()` (`Common/Paging`), always with a fixed order
