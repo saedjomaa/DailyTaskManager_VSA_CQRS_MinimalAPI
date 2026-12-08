@@ -54,6 +54,11 @@ builder.Services.AddDatabase(builder.Configuration, builder.Environment);
 // Uploaded attachment files: a folder on disk ("FileStorage:RootPath" in appsettings.json).
 builder.Services.AddFileStorage();
 
+// HybridCache: an in-memory cache (and optionally a shared one such as Redis, not used here) with
+// "stampede protection": when many requests ask for the same missing key at once, only one computes it.
+// Each use chooses its own expiration (GetDashboardStats: 30 seconds).
+builder.Services.AddHybridCache();
+
 // JSON: enums as their names ("status": "InProgress"), not as numbers ("status": 1).
 // Clearer for the client, and stored numbers can change order without breaking the API.
 builder.Services.ConfigureHttpJsonOptions(options =>

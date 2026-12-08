@@ -261,6 +261,9 @@ The frontend mirrors the backend: it is organized **by feature** too.
   so an uploaded `.html`/`.svg` is downloaded, never shown on our site. Files live outside `wwwroot` (`App_Data/`,
   git-ignored). Deleting a task or project also deletes its attachment files: read the `StoredFileName`s in a
   transaction, `ExecuteDeleteAsync`, commit, then `IFileStorage.Delete` (the database cascade can't reach the disk).
+- **Caching:** `HybridCache` (`AddHybridCache()` in `Program.cs`, in-memory). Used only by `GetDashboardStats`:
+  key `dashboard-stats:{userId}` (one entry per user), 30 seconds, no invalidation — the dashboard may be up to
+  30 s behind; `generatedAtUtc` tells the client when the numbers were computed.
 - Child resources: created and listed under their parent (`POST/GET /api/projects/{projectId}/tasks`), changed by
   their own id (`PUT/DELETE /api/tasks/{id}`). `PATCH` changes one field (`PATCH /api/tasks/{id}/status`).
 - Dates/times are **UTC** and always end with `Z` (`"2026-12-07T22:19:56Z"`). SQLite forgets a `DateTime`'s

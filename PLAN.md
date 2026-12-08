@@ -82,7 +82,11 @@ Shared inside the feature: `TaskRules`, `TaskErrors`. Decided by the user: **enu
   - *Fixed after phase 26, on request:* `DeleteTask` and `DeleteProject` also delete the attachment **files** on disk
     (names read in a transaction before the `ExecuteDeleteAsync`, files deleted after the commit; a file that can't
     be deleted is logged as a warning, not an error).
-- [ ] **27.** `GetDashboardStats`
+- [x] **27.** `GetDashboardStats` (`GET /api/dashboard/stats`): projects active/archived; tasks of active projects
+  by status, overdue, due today, due in the next 7 days, completed in the last 7 days; open tasks by priority;
+  progress per active project. Aggregates in SQL (`GroupBy(_ => 1)` + conditional `Count`). Optional **HybridCache
+  applied** (user's choice: short expiration only): package `Microsoft.Extensions.Caching.Hybrid`, `AddHybridCache()`,
+  key `dashboard-stats:{userId}`, 30 seconds, no invalidation (`generatedAtUtc` shows the age).
 - [ ] **28.** `NotificationHub` + `StreamNotifications` (Server-Sent Events)
 
 ## Part E — Backend tests
@@ -129,4 +133,4 @@ you decide: apply it or skip it.
 | Reactivity | `toRefs` (33), `customRef` (40), `shallowRef` (42), `effectScope` (47), `nextTick` (38) |
 | CSS | scoped CSS (37), CSS Modules (39), `v-bind()` in CSS (41) |
 | Router | `onBeforeRouteLeave` (44) |
-| .NET | ~~health checks (9)~~ ✅ applied, ~~rate limiting on login (15)~~ ✅ applied, HybridCache (27) |
+| .NET | ~~health checks (9)~~ ✅ applied, ~~rate limiting on login (15)~~ ✅ applied, ~~HybridCache (27)~~ ✅ applied (30 s, no invalidation) |

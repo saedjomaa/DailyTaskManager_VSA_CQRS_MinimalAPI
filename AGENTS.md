@@ -51,6 +51,8 @@ and [PLAN.md](PLAN.md).
 - **Files:** read and write uploaded files only through `IFileStorage` (`Infrastructure/Storage`), using the
   entity's `StoredFileName`; never build a path from a user's file name. Commands carry a `Stream`, not `IFormFile`.
   Any handler that deletes rows owning attachments (task, project) must also delete their files, after the commit.
+- **Caching:** only through `HybridCache`, and only where the user chose it (today: `GetDashboardStats`, 30 s).
+  Cache keys always contain the user id, so one user never gets another user's data.
 - **Enums** travel as strings in JSON (`JsonStringEnumConverter`); validate them with `IsInEnum()` (a number like
   `7` still deserializes). Required enums in a body are nullable + `NotNull()`, so a missing value is a 400.
 - **Lists:** return `PagedResponse<T>` via `ToPagedResponseAsync()` (`Common/Paging`), always with a fixed order
