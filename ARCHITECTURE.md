@@ -54,8 +54,14 @@ VUE_VSA_CQRS_MinimalAPI/
 │   │   └── Notifications/   StreamNotifications
 │   ├── ClientApp/           Vue 3.5 + TypeScript + Vite
 │   └── wwwroot/             built Vue files (publish output)
-└── DailyTaskManager.Web.Tests/   xUnit + WebApplicationFactory
+└── DailyTaskManager.Web.Tests/   xUnit v3 + WebApplicationFactory (integration tests)
+    ├── Infrastructure/      DailyTaskManagerFactory (app + temp SQLite), TestUsers (logged-in clients)
+    └── Features/<Area>/     one test class per feature, same folders as the web project
 ```
+
+Tests call the API over HTTP like a real client and read the web project's own response records. Each test
+class gets its own app and empty database (`IClassFixture<DailyTaskManagerFactory>`); each test logs in as a new
+user, so tests never depend on each other. `global.json` turns on Microsoft.Testing.Platform for `dotnet test`.
 
 ## Vertical Slice Architecture
 

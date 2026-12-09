@@ -65,6 +65,10 @@ and [PLAN.md](PLAN.md).
 - **Endpoints:** each slice has a `<Slice>Endpoint : IEndpoint` class (own code, **no Carter**), `.WithName("<Slice>")`. Routes are written
   without `/api` (`MapEndpoints()` adds it); every endpoint documents itself with `.WithSummary()`,
   `.Produces<T>()` and `.ProducesValidationProblem()` / `.ProducesProblem()` for Scalar; endpoints only call their injected handler and turn the `Result` into an HTTP response.
+- **Tests:** integration tests in `DailyTaskManager.Web.Tests/Features/<Area>/`, xUnit v3 + built-in `Assert`
+  (no assertion library, no mocks). Use `IClassFixture<DailyTaskManagerFactory>`, a new user per test
+  (`factory.CreateLoggedInClientAsync()`), and `TestContext.Current.CancellationToken`. Never point tests at
+  `dailytasks.db`; change test settings only through `UseSetting` in the factory.
 - **Frontend:** Vue 3.5 Composition API with `<script setup lang="ts">`, Pinia, Vue Router, vue-i18n.
   Use CSS logical properties so RTL works.
 
@@ -74,7 +78,7 @@ Run from the solution root (`VUE_VSA_CQRS_MinimalAPI`):
 ```powershell
 dotnet build DailyTaskManager.slnx
 dotnet run --project DailyTaskManager.Web
-dotnet test
+dotnet test            # all integration tests (Microsoft.Testing.Platform, see global.json)
 
 # EF Core migrations (local tool; run "dotnet tool restore" once after cloning)
 dotnet ef migrations add <Name> --project DailyTaskManager.Web --output-dir Infrastructure/Data/Migrations

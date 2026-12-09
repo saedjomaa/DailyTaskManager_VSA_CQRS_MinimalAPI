@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- xUnit v3: a test project is a small program that runs its own tests. -->
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Runs the whole web app in memory for the tests (TestServer + HttpClient). -->
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+    <!-- xUnit v3 runs on Microsoft.Testing.Platform (the new test runner, turned on in ../global.json):
+         "dotnet test" and Visual Studio's Test Explorer both use it, no extra runner packages needed. -->
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The app under test: gives access to Program and to the response records (typed results). -->
+    <ProjectReference Include="..\DailyTaskManager.Web\DailyTaskManager.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

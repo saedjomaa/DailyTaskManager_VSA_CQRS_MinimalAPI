@@ -95,7 +95,13 @@ Shared inside the feature: `TaskRules`, `TaskErrors`. Decided by the user: **enu
   `Authorization: Bearer` header** — the Vue client (phase 47) reads the stream with `fetch`, not `EventSource`.
 
 ## Part E — Backend tests
-- [ ] **29.** `DailyTaskManager.Web.Tests` with xUnit + `WebApplicationFactory`; tests for auth and projects.
+- [x] **29.** `DailyTaskManager.Web.Tests` with xUnit + `WebApplicationFactory`; tests for auth and projects.
+  User's choices: **xUnit v3** (on Microsoft.Testing.Platform, turned on in `global.json`), **a temporary SQLite
+  file** per test class (deleted after), **xUnit's built-in `Assert`** (no assertion library).
+  `DailyTaskManagerFactory` only replaces configuration (connection string, file storage, log path, login rate
+  limit). The auth rate limit is now read from `RateLimiting:AuthPermitLimit` (default 10) so the tests can raise it.
+  24 tests: register/login/me (201, 409, 400, 401) and projects (CRUD, archive/restore, search/sort/paging,
+  validation, another user's project = 404).
 
 ## Part F — Frontend foundations
 - [ ] **30.** Create the Vue app in `DailyTaskManager.Web/ClientApp`; tour the generated files. *Concept: SFC, Vite.*

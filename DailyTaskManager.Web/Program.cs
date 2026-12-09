@@ -80,7 +80,7 @@ builder.Services.AddUserIdentity();
 builder.Services.AddJwtAuthentication();
 
 // Limits login/register attempts per IP address (429 Too Many Requests).
-builder.Services.AddAuthRateLimiting();
+builder.Services.AddAuthRateLimiting(builder.Configuration);
 
 // Registers every command/query handler and validator, wrapped by the logging and validation decorators.
 builder.Services.AddCqrs(typeof(Program).Assembly);
